@@ -102,7 +102,7 @@ final class AdminController
                 aviso('Indique el motivo del rechazo (5 a 300 caracteres).', 'error');
                 redirigir($this->bandeja());
             }
-            $this->aportes->resolver($a['id'], 'rechazado', $motivo);
+            if (!$this->aportes->resolver($a['id'], 'rechazado', $motivo)) throw new HttpException(409, 'El aporte ya fue resuelto.');
             aviso('Aporte rechazado. La persona verá el motivo en «Mis aportes».', 'info');
             redirigir($this->bandeja());
         }
@@ -117,8 +117,8 @@ final class AdminController
 
     /**
      * Flujo 1 → 2 → 3.
-     * Propuesta nueva: MySQL la publica al aprobar (publicado = 1).
-     * Corrección: se copian los datos propuestos al registro original y se elimina la propuesta.
+     * Propuesta nueva: MySQL la publica al aprobar (estado activo).
+     * Corrección: se copian los datos propuestos al registro original; MySQL deja la propuesta inactiva.
      */
     private function aprobar(array $a, string $motivo): void
     {
@@ -127,11 +127,8 @@ final class AdminController
             $m = $this->modelo($tabla);
             $propuesta = $m->obtener($a['ref_id']);
             if ($propuesta && $m->obtener($a['corrige_id'])) $m->guardar($a['corrige_id'], $propuesta);
-            $this->aportes->resolver($a['id'], 'aprobado', $motivo);
-            $m->eliminar($a['ref_id']);
-            return;
         }
-        $this->aportes->resolver($a['id'], 'aprobado', $motivo);
+        if (!$this->aportes->resolver($a['id'], 'aprobado', $motivo)) throw new HttpException(409, 'El aporte ya fue resuelto.');
     }
 
     // ---------- Gestión de usuarios ----------
@@ -178,11 +175,12 @@ final class AdminController
             'ingredientes' => (new Ingrediente())->listar(),
             'establecimientos' => (new Establecimiento())->listar(),
             'categorias' => (new Categoria())->listar(),
-            'caracteristicas' => (new Restriccion())->listar(),
+            'caracteristicas' => (new Restriccion())->todas(),
         };
         View::render('admin/detalle', [
             'tipo' => $tipo, 'filas' => $filas,
-            'nombresCat' => (new Categoria())->nombres(),
+            'nombresCat' => (new Categoria())->nombres($tipo === 'recetas' ? 'receta' : 'producto'),
+            'tiposRestr' => Restriccion::TIPOS,
             'nombresRestr' => (new Restriccion())->nombres(),
             'seccion' => 'admin', 'sub' => 'catalogos',
         ], self::CATALOGOS[$tipo]);
@@ -273,9 +271,16 @@ final class AdminController
             'recetas' => new Receta(),
             'ingredientes' => new Ingrediente(),
             'establecimientos' => new Establecimiento(),
-            'categorias' => new Categoria(),
+            'categorias' => new Categoria($this->tipoCategoria()),
             'caracteristicas' => new Restriccion(),
         };
+    }
+
+    /** Tipo de la categoría que se edita o elimina (sus id se repiten entre productos y recetas). */
+    private function tipoCategoria(): string
+    {
+        $valor = $_SERVER['REQUEST_METHOD'] === 'POST' ? post_texto('categoria_tipo') : get_texto('categoria_tipo', 20);
+        return $valor === 'receta' ? 'receta' : 'producto';
     }
 
     private function vacio(string $tipo, string $subtipo): array
@@ -284,10 +289,10 @@ final class AdminController
             'productos' => ProductoController::vacio(),
             'recetas' => RecetaController::vacio(),
             'establecimientos' => $subtipo === 'restaurante' ? RestauranteController::vacio()
-                : ['nombre' => '', 'tipo' => 'supermercado', 'provincia' => '', 'direccion' => '', 'telefono' => ''],
+                : ['nombre' => '', 'tipo' => 'supermercado', 'provincia' => '', 'distrito_id' => 0, 'direccion' => '', 'telefono' => ''],
             'ingredientes' => ['nombre' => '', 'contiene' => [], 'disponible_cr' => true],
             'categorias' => ['nombre' => '', 'tipo' => 'producto'],
-            'caracteristicas' => ['clave' => '', 'nombre' => '', 'descripcion' => ''],
+            'caracteristicas' => ['clave' => '', 'nombre' => '', 'descripcion' => '', 'tipo_restriccion_id' => 1, 'evitar_trazas' => false],
         };
     }
 
@@ -309,13 +314,21 @@ final class AdminController
                 break;
             case 'categorias':
                 $d = ['nombre' => $nombre, 'tipo' => post_texto('tipo_categoria') === 'receta' ? 'receta' : 'producto'];
+                // Productos y recetas usan tablas distintas: una categoría existente no cambia de tipo.
+                if ((int) post_texto('id') > 0 && $d['tipo'] !== $this->tipoCategoria()) {
+                    $err[] = 'Una categoría existente no puede cambiar de tipo; cree una nueva.';
+                    $d['tipo'] = $this->tipoCategoria();
+                }
                 break;
             case 'caracteristicas':
-                $d = ['nombre' => $nombre, 'clave' => post_texto('clave'), 'descripcion' => post_texto('descripcion')];
+                $d = ['nombre' => $nombre, 'clave' => post_texto('clave'), 'descripcion' => post_texto('descripcion'),
+                    'tipo_restriccion_id' => (int) post_texto('tipo_restriccion_id'),
+                    'evitar_trazas' => post_texto('evitar_trazas') === '1'];
+                if (!isset(Restriccion::TIPOS[$d['tipo_restriccion_id']])) $err[] = 'Seleccione el tipo de restricción.';
                 if (!preg_match('/\A[a-z_]{3,30}\z/', $d['clave'])) $err[] = 'La clave usa de 3 a 30 letras minúsculas o guion bajo.';
                 if (largo_utf8($d['descripcion']) > 300) $err[] = 'La descripción no debe superar 300 caracteres.';
                 $id = (int) post_texto('id');
-                foreach ((new Restriccion())->listar() as $r) {
+                foreach ((new Restriccion())->todas() as $r) {
                     if ($r['clave'] === $d['clave'] && (int) $r['id'] !== $id) $err[] = 'Ya existe una característica con esa clave.';
                 }
                 break;
@@ -324,7 +337,9 @@ final class AdminController
                     'tipo' => post_texto('tipo_comercio') === 'tienda' ? 'tienda' : 'supermercado',
                     'provincia' => in_array(post_texto('provincia'), Establecimiento::PROVINCIAS, true) ? post_texto('provincia') : '',
                     'direccion' => post_texto('direccion'), 'telefono' => post_texto('telefono')];
+                $d['distrito_id'] = (new Establecimiento())->distritoDe((int) post_texto('distrito_id'), $d['provincia']);
                 if ($d['provincia'] === '') $err[] = 'Seleccione una provincia.';
+                elseif ($d['distrito_id'] === 0) $err[] = 'Seleccione un distrito de la provincia indicada.';
                 if ($d['direccion'] === '' || largo_utf8($d['direccion']) > 250) $err[] = 'La dirección es obligatoria (máximo 250 caracteres).';
         }
         return [$d, $err];
@@ -335,7 +350,8 @@ final class AdminController
         $comun = [
             'datos' => $datos, 'errores' => $errores, 'seccion' => $this->bandeja(),
             'accionForm' => 'catalogo_guardar',
-            'ocultos' => ['tipo' => $tipo, 'id' => $id, 'aporte_id' => $aporteId, 'subtipo' => $subtipo],
+            'ocultos' => ['tipo' => $tipo, 'id' => $id, 'aporte_id' => $aporteId, 'subtipo' => $subtipo]
+                + ($tipo === 'categorias' ? ['categoria_tipo' => $datos['tipo'] ?? 'producto'] : []),
             'encabezado' => ($aporteId ? 'Editar aporte · ' : ($id ? 'Editar · ' : 'Nuevo · ')) . self::CATALOGOS[$tipo],
             'aviso' => $aporteId ? 'Está editando el aporte #' . $aporteId . '. Al guardar se aprobará y publicará.' : '',
             'boton' => $aporteId ? 'Guardar y aprobar' : 'Guardar',
@@ -347,6 +363,7 @@ final class AdminController
                 'categorias' => (new Categoria())->listar('producto'),
                 'tiendas' => (new Establecimiento())->comercios(),
                 'restricciones' => (new Restriccion())->listar(),
+                'ingredientesCat' => (new Ingrediente())->listar(),
             ], $titulo);
         } elseif ($tipo === 'recetas') {
             View::render('recetas/formulario', $comun + [
@@ -355,14 +372,17 @@ final class AdminController
             ], $titulo);
         } elseif ($tipo === 'establecimientos' && $subtipo === 'restaurante') {
             View::render('restaurantes/formulario', $comun + [
-                'restricciones' => (new Restriccion())->listar(),
+                'restricciones' => (new Restriccion())->todas(),
                 'provincias' => Establecimiento::PROVINCIAS,
+                'distritos' => (new Establecimiento())->distritos(),
             ], $titulo);
         } else {
             View::render('admin/formulario', $comun + [
                 'tipo' => $tipo, 'id' => $id, 'subtipo' => $subtipo,
                 'restricciones' => (new Restriccion())->listar(),
                 'provincias' => Establecimiento::PROVINCIAS,
+                'distritos' => (new Establecimiento())->distritos(),
+                'tiposRestr' => Restriccion::TIPOS,
                 'sub' => 'catalogos',
             ], $titulo);
         }

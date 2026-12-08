@@ -10,6 +10,7 @@ $usuarioSesion = Auth::usuario();
 <meta name="description" content="NutriChoice: productos, recetas y restaurantes para personas con restricciones alimentarias en Costa Rica.">
 <title><?= e($titulo) ?> | NutriChoice</title>
 <link rel="stylesheet" href="assets/css/estilos.css">
+<script src="assets/js/jquery-4.1.0.min.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 </head>
 <body>

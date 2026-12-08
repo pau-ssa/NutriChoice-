@@ -1,72 +1,70 @@
 USE `nutrichoice`;
 SET NAMES utf8mb4;
 
--- Características alimentarias
-INSERT INTO restricciones (id, clave, nombre, descripcion) VALUES
-  (1, 'gluten', 'Sin gluten', 'Enfermedad celíaca o sensibilidad al gluten (trigo, cebada, centeno).'),
-  (2, 'lactosa', 'Sin lactosa', 'Intolerancia a la lactosa o alergia a la proteína de la leche.'),
-  (3, 'mani', 'Sin maní', 'Alergia al maní (cacahuate).'),
-  (4, 'nueces', 'Sin nueces', 'Alergia a frutos de cáscara: almendra, marañón, nuez, avellana.'),
-  (5, 'huevo', 'Sin huevo', 'Alergia al huevo.'),
-  (6, 'soya', 'Sin soya', 'Alergia a la soya.'),
-  (7, 'mariscos', 'Sin mariscos', 'Alergia a crustáceos y moluscos.');
+-- =====================================================================
+-- NutriChoice | Datos de prueba para el modelo normalizado
+-- Mismos registros de la versión anterior, adaptados a las tablas nuevas.
+-- Importar DESPUÉS de nutrichoice.sql (los catálogos fijos ya vienen ahí).
+-- Estados: 1 activo, 2 inactivo, 3 pendiente, 4 aprobado, 5 rechazado, 6 bloqueado, 7 completado
+-- =====================================================================
 
--- Categorías
-INSERT INTO categorias (id, nombre, tipo) VALUES
-  (1, 'Panadería y harinas', 'producto'),
-  (2, 'Lácteos y alternativas', 'producto'),
-  (3, 'Snacks', 'producto'),
-  (4, 'Granos y pastas', 'producto'),
-  (5, 'Bebidas', 'producto'),
-  (6, 'Endulzantes', 'producto'),
-  (7, 'Desayuno', 'receta'),
-  (8, 'Plato fuerte', 'receta'),
-  (9, 'Repostería', 'receta'),
-  (10, 'Merienda', 'receta');
+-- ---------- Ubicación (cantones y distritos usados por los establecimientos) ----------
+INSERT INTO cantones (id, provincia_id, nombre) VALUES
+  (1, 1, 'San José'), (2, 1, 'Escazú'), (3, 1, 'Montes de Oca'), (4, 1, 'Curridabat'), (5, 1, 'Alajuelita'),
+  (6, 2, 'Alajuela'), (7, 2, 'San Ramón'),
+  (8, 3, 'Cartago'), (9, 3, 'Paraíso'),
+  (10, 4, 'Heredia'), (11, 4, 'Santo Domingo'),
+  (12, 5, 'Liberia'), (13, 5, 'Nicoya'),
+  (14, 6, 'Puntarenas'), (15, 6, 'Garabito'),
+  (16, 7, 'Limón'), (17, 7, 'Talamanca');
 
--- Supermercados, tiendas y restaurantes
-INSERT INTO establecimientos (id, nombre, tipo, provincia, direccion, telefono, tipo_comida, seguridad, info_nutricional, horario, descripcion) VALUES
-  (1, 'MasxMenos', 'supermercado', 'San José', 'Curridabat, 200 m este de la rotonda', '2222-1001', NULL, NULL, 0, '', ''),
-  (2, 'MegaSuper', 'supermercado', 'Heredia', 'Heredia centro, frente al parque', '2260-2002', NULL, NULL, 0, '', ''),
-  (3, 'Naturista Vida Sana', 'tienda', 'San José', 'Barrio Escalante, calle 33', '2280-3003', NULL, NULL, 0, '', ''),
-  (4, 'Mercado del Valle', 'supermercado', 'Cartago', 'Cartago, contiguo a las ruinas', '2551-4004', NULL, NULL, 0, '', ''),
-  (5, 'Club Mayoreo', 'supermercado', 'Alajuela', 'Alajuela, autopista General Cañas', '2440-5005', NULL, NULL, 0, '', ''),
-  (101, 'Soda La Libre', 'restaurante', 'San José', 'San Pedro, 100 m norte de la iglesia', '2225-1101', 'Comida típica', 'cocina_separada', 1, 'L-S 7:00 a 17:00', 'Soda con cocina 100 % libre de gluten y menú adaptado para diabetes.'),
-  (102, 'Verde Bistró', 'restaurante', 'Heredia', 'Santo Domingo, plaza Las Flores, local 4', '2244-1102', 'Vegetariana', 'opciones_adaptadas', 1, 'M-D 11:00 a 21:00', 'Opciones veganas marcadas en el menú; la cocina es compartida.'),
-  (103, 'Pizzería Masa Madre', 'restaurante', 'San José', 'Escazú, Avenida Escazú, local 12', '2288-1103', 'Italiana', 'cocina_separada', 0, 'M-D 12:00 a 22:00', 'Horno exclusivo para masas sin gluten.'),
-  (104, 'Mar y Tierra Puntarenas', 'restaurante', 'Puntarenas', 'Paseo de los Turistas, 300 m oeste del muelle', '2661-1104', 'Mariscos', 'opciones_adaptadas', 0, 'M-D 10:00 a 20:00', 'Personal capacitado para pedidos sin gluten; consultar contacto cruzado.'),
-  (105, 'Café Equilibrio', 'restaurante', 'Cartago', 'Paraíso, frente a la plaza', '2575-1105', 'Cafetería', 'opciones_adaptadas', 1, 'L-S 6:30 a 18:00', 'Carta con conteo de carbohidratos por porción.');
+INSERT INTO distritos (id, canton_id, nombre) VALUES
+  (1, 1, 'Carmen'), (2, 1, 'Catedral'), (3, 1, 'Hospital'),
+  (4, 2, 'Escazú'), (5, 2, 'San Rafael'), (6, 2, 'San Antonio'),
+  (7, 3, 'San Pedro'), (8, 3, 'Sabanilla'),
+  (9, 4, 'Curridabat'), (10, 4, 'Granadilla'),
+  (11, 5, 'Alajuelita'), (12, 5, 'San Felipe'),
+  (13, 6, 'Alajuela'), (14, 6, 'San José'),
+  (15, 7, 'San Ramón'),
+  (16, 8, 'Oriental'), (17, 8, 'Occidental'),
+  (18, 9, 'Paraíso'), (19, 9, 'Orosi'),
+  (20, 10, 'Heredia'), (21, 10, 'Mercedes'),
+  (22, 11, 'Santo Domingo'),
+  (23, 12, 'Liberia'), (24, 13, 'Nicoya'),
+  (25, 14, 'Puntarenas'), (26, 15, 'Jacó'),
+  (27, 16, 'Limón'), (28, 17, 'Cahuita');
 
-INSERT INTO restaurante_restricciones (establecimiento_id, restriccion_id) VALUES
-  (101, 1),
-  (101, 2),
-  (101, 3),
-  (102, 2),
-  (102, 5),
-  (102, 7),
-  (103, 1),
-  (104, 1),
-  (104, 2),
-  (105, 1),
-  (105, 3),
-  (105, 4);
+-- ---------- Catálogos del proyecto ----------
+INSERT INTO tipos_comida (id, nombre) VALUES
+  (1, 'Comida típica'), (2, 'Vegetariana'), (3, 'Italiana'), (4, 'Mariscos'), (5, 'Cafetería');
 
-INSERT INTO restaurante_opciones (establecimiento_id, orden, opcion) VALUES
-  (101, 1, 'Casado con tortilla de maíz'),
-  (101, 2, 'Gallo pinto sin natilla'),
-  (101, 3, 'Picadillo de arracache'),
-  (102, 1, 'Bowl de quinoa'),
-  (102, 2, 'Tacos de hongos'),
-  (102, 3, 'Postre de chía sin azúcar'),
-  (103, 1, 'Pizza con masa de yuca'),
-  (103, 2, 'Pasta de arroz al pomodoro'),
-  (104, 1, 'Pescado a la plancha con ensalada'),
-  (104, 2, 'Ceviche sin galletas'),
-  (105, 1, 'Queque de zanahoria sin azúcar'),
-  (105, 2, 'Pan de yuca'),
-  (105, 3, 'Café con bebida de avena');
+INSERT INTO categorias_productos (id, nombre) VALUES
+  (1, 'Panadería y harinas'),
+  (2, 'Lácteos y alternativas'),
+  (3, 'Snacks'),
+  (4, 'Granos y pastas'),
+  (5, 'Bebidas'),
+  (6, 'Endulzantes');
 
--- Ingredientes
+INSERT INTO categorias_recetas (id, nombre) VALUES
+  (1, 'Desayuno'),
+  (2, 'Plato fuerte'),
+  (3, 'Repostería'),
+  (4, 'Merienda');
+
+-- Características alimentarias. Tipos: 1 Alergia, 2 Intolerancia, 3 Estilo de alimentación, 4 Condición de salud.
+-- evitar_trazas = 1: el filtro también excluye los productos que "pueden contener" (guía 2.1).
+INSERT INTO restricciones (id, clave, nombre, descripcion, tipo_restriccion_id, evitar_trazas) VALUES
+  (1, 'gluten', 'Sin gluten', 'Enfermedad celíaca o sensibilidad al gluten (trigo, cebada, centeno).', 2, 1),
+  (2, 'lactosa', 'Sin lactosa', 'Intolerancia a la lactosa o alergia a la proteína de la leche.', 2, 0),
+  (3, 'mani', 'Sin maní', 'Alergia al maní (cacahuate).', 1, 1),
+  (4, 'nueces', 'Sin nueces', 'Alergia a frutos de cáscara: almendra, marañón, nuez, avellana.', 1, 1),
+  (5, 'huevo', 'Sin huevo', 'Alergia al huevo.', 1, 1),
+  (6, 'soya', 'Sin soya', 'Alergia a la soya.', 1, 1),
+  (7, 'mariscos', 'Sin mariscos', 'Alergia a crustáceos y moluscos.', 1, 1),
+  (8, 'diabetes', 'Diabetes', 'Control de carbohidratos y azúcares por porción.', 4, 0);
+
+-- Ingredientes (1-24 de la versión anterior; 25-38 salen de las etiquetas de los productos)
 INSERT INTO ingredientes (id, nombre, disponible_cr) VALUES
   (1, 'Harina de arroz', 1),
   (2, 'Harina de trigo', 1),
@@ -91,7 +89,21 @@ INSERT INTO ingredientes (id, nombre, disponible_cr) VALUES
   (21, 'Salsa de soya', 1),
   (22, 'Almendras', 1),
   (23, 'Canela', 1),
-  (24, 'Cebolla', 1);
+  (24, 'Cebolla', 1),
+  (25, 'Avena certificada sin gluten', 1),
+  (26, 'Maní', 1),
+  (27, 'Cacao', 1),
+  (28, 'Lecitina de soya', 1),
+  (29, 'Leche descremada deslactosada', 1),
+  (30, 'Arroz integral', 1),
+  (31, 'Fécula de papa', 1),
+  (32, 'Goma xantana', 1),
+  (33, 'Pulpa de cas', 1),
+  (34, 'Sucralosa', 1),
+  (35, 'Marañón', 1),
+  (36, 'Semillas de girasol', 1),
+  (37, 'Semillas de calabaza', 1),
+  (38, 'Aceite de girasol', 1);
 
 INSERT INTO ingrediente_restricciones (ingrediente_id, restriccion_id) VALUES
   (2, 1),
@@ -101,102 +113,205 @@ INSERT INTO ingrediente_restricciones (ingrediente_id, restriccion_id) VALUES
   (15, 3),
   (21, 6),
   (21, 1),
-  (22, 4);
+  (22, 4),
+  (26, 3),
+  (28, 6),
+  (35, 4);
 
--- Usuarios de laboratorio (contraseñas en el README; solo localhost)
-INSERT INTO usuarios (id, nombre, email, clave_hash, rol, condicion, carb_max, azucar_max, bloqueado, creado_en) VALUES
-  (1, 'Pepe Administrador', 'admin@nutrichoice.com', '$2y$10$ehtuETqcgpdlTSRa3oynTu3NnW6OEwP7VJQ09lwed7QZ0M0RZYbZa', 'admin', 'ninguna', NULL, NULL, 0, '2026-10-01 08:00:00'),
-  (2, 'Ana Colaboradora', 'colaborador@nutrichoice.com', '$2y$10$iAIYz53F83NPcGJQ7mh4z.axZnPsKtQZLc27yA.S6ux8Yo3LdhUIC', 'colaborador', 'exclusion', NULL, NULL, 0, '2026-10-03 08:00:00'),
-  (3, 'Carlos Usuario', 'carlosusuario@gmail.com', '$2y$10$jbmzc2CqsnVxwTrcC2uB/O4.2eUwxS0odubmaG3hUgF941MEHPRmW', 'usuario', 'ambas', 30, 6, 0, '2026-10-10 08:00:00');
+-- ---------- Supermercados, tiendas y restaurantes ----------
+-- Tipos: 1 supermercado, 2 tienda, 3 restaurante
+INSERT INTO establecimientos (id, nombre, tipo_establecimiento_id, tipo_comida_id, info_nutricional, horario, descripcion, estado_id) VALUES
+  (1, 'MasxMenos', 1, NULL, 0, '', '', 1),
+  (2, 'MegaSuper', 1, NULL, 0, '', '', 1),
+  (3, 'Naturista Vida Sana', 2, NULL, 0, '', '', 1),
+  (4, 'Mercado del Valle', 1, NULL, 0, '', '', 1),
+  (5, 'Club Mayoreo', 1, NULL, 0, '', '', 1),
+  (101, 'Soda La Libre', 3, 1, 1, 'L-S 7:00 a 17:00', 'Soda con cocina 100 % libre de gluten y menú adaptado para diabetes.', 1),
+  (102, 'Verde Bistró', 3, 2, 1, 'M-D 11:00 a 21:00', 'Opciones veganas marcadas en el menú; la cocina es compartida.', 1),
+  (103, 'Pizzería Masa Madre', 3, 3, 0, 'M-D 12:00 a 22:00', 'Horno exclusivo para masas sin gluten.', 1),
+  (104, 'Mar y Tierra Puntarenas', 3, 4, 0, 'M-D 10:00 a 20:00', 'Personal capacitado para pedidos sin gluten; consultar contacto cruzado.', 1),
+  (105, 'Café Equilibrio', 3, 5, 1, 'L-S 6:30 a 18:00', 'Carta con conteo de carbohidratos por porción.', 1),
+  (106, 'Soda El Maicito', 3, 1, 0, '', '', 2);
 
-INSERT INTO usuario_restricciones (usuario_id, restriccion_id) VALUES
-  (2, 1),
-  (3, 2);
+INSERT INTO direcciones (establecimiento_id, distrito_id, detalle, estado_id) VALUES
+  (1, 9, '200 m este de la rotonda', 1),
+  (2, 20, 'Heredia centro, frente al parque', 1),
+  (3, 1, 'Barrio Escalante, calle 33', 1),
+  (4, 16, 'Contiguo a las ruinas', 1),
+  (5, 13, 'Autopista General Cañas', 1),
+  (101, 7, '100 m norte de la iglesia', 1),
+  (102, 22, 'Plaza Las Flores, local 4', 1),
+  (103, 4, 'Avenida Escazú, local 12', 1),
+  (104, 25, 'Paseo de los Turistas, 300 m oeste del muelle', 1),
+  (105, 18, 'Frente a la plaza', 1),
+  (106, 27, 'Limón centro (dirección sin verificar)', 1);
 
--- Productos (valores por porción)
-INSERT INTO productos (id, nombre, marca, categoria_id, precio, porcion_g, calorias, carbohidratos, azucares, fibra, proteina, grasa, sodio, ingredientes, creado_en) VALUES
-  (1, 'Pan de molde sin gluten', 'Molino Libre', 1, 3850, 50, 120, 22, 2.5, 3, 2, 3, 190, 'Harina de arroz, fécula de yuca, agua, aceite vegetal, huevo, levadura, sal.', '2026-10-28 08:00:00'),
-  (2, 'Bebida de avena sin azúcar', 'Finca Celeste', 2, 2450, 240, 90, 14, 3, 2, 2, 3, 100, 'Agua, avena certificada sin gluten, aceite de girasol, carbonato de calcio, sal.', '2026-10-30 08:00:00'),
-  (3, 'Tortillas de maíz amarillo', 'Doña Tica', 1, 1200, 60, 130, 27, 0.5, 3, 3, 1.5, 20, 'Maíz nixtamalizado, agua, cal.', '2026-10-15 08:00:00'),
-  (4, 'Galletas de chocolate con maní', 'Crujitos', 3, 1650, 30, 150, 19, 9, 1, 3, 7, 95, 'Harina de trigo, azúcar, maní, cacao, aceite de palma, lecitina de soya.', '2026-09-20 08:00:00'),
-  (5, 'Yogur griego natural deslactosado', 'Lácteos del Valle', 2, 1900, 150, 110, 6, 5, 0, 15, 3, 60, 'Leche descremada deslactosada, cultivos lácticos, enzima lactasa.', '2026-11-02 08:00:00'),
-  (6, 'Pasta de arroz integral', 'Tierra Verde', 4, 2700, 56, 200, 43, 0, 2, 4, 1.5, 0, 'Arroz integral, agua.', '2026-10-05 08:00:00'),
-  (7, 'Eritritol granulado', 'DulceZero', 6, 4200, 5, 0, 5, 0, 0, 0, 0, 0, 'Eritritol.', '2026-11-06 08:00:00'),
-  (8, 'Harina multiuso sin gluten', 'Molino Libre', 1, 3300, 30, 105, 24, 0, 1, 1.5, 0.5, 5, 'Harina de arroz, fécula de papa, fécula de yuca, goma xantana.', '2026-11-08 08:00:00'),
-  (9, 'Refresco de cas sin azúcar', 'Frutal CR', 5, 950, 250, 15, 4, 3, 0, 0, 0, 15, 'Agua, pulpa de cas, ácido cítrico, sucralosa.', '2026-10-20 08:00:00'),
-  (10, 'Mezcla de nueces y semillas', 'Tierra Verde', 3, 3950, 30, 180, 6, 1.5, 3, 6, 15, 0, 'Almendras, marañón, semillas de marañón, semillas de girasol, semillas de calabaza.', '2026-11-09 08:00:00');
+INSERT INTO telefonos (establecimiento_id, telefono, estado_id) VALUES
+  (1, '2222-1001', 1),
+  (2, '2260-2002', 1),
+  (3, '2280-3003', 1),
+  (4, '2551-4004', 1),
+  (5, '2440-5005', 1),
+  (101, '2225-1101', 1),
+  (102, '2244-1102', 1),
+  (103, '2288-1103', 1),
+  (104, '2661-1104', 1),
+  (105, '2575-1105', 1);
 
-INSERT INTO producto_alergenos (producto_id, restriccion_id, tipo) VALUES
-  (1, 5, 'contiene'),
-  (1, 6, 'trazas'),
-  (4, 1, 'contiene'),
-  (4, 3, 'contiene'),
-  (4, 6, 'contiene'),
-  (4, 4, 'trazas'),
-  (4, 2, 'trazas'),
-  (10, 4, 'contiene'),
-  (10, 3, 'trazas');
+-- Nivel de seguridad: 1 cocina separada, 2 opciones adaptadas (antes era uno solo por restaurante)
+INSERT INTO restaurante_restricciones (establecimiento_id, restriccion_id, nivel_seguridad_id) VALUES
+  (101, 1, 1),
+  (101, 2, 1),
+  (101, 3, 1),
+  (101, 8, 2),
+  (102, 2, 2),
+  (102, 5, 2),
+  (102, 7, 2),
+  (103, 1, 1),
+  (104, 1, 2),
+  (104, 2, 2),
+  (105, 1, 2),
+  (105, 3, 2),
+  (105, 4, 2),
+  (105, 8, 2);
 
-INSERT INTO producto_tiendas (producto_id, establecimiento_id) VALUES
-  (1, 1),
-  (1, 3),
-  (2, 1),
-  (2, 2),
-  (2, 4),
-  (3, 1),
-  (3, 2),
+INSERT INTO restaurante_opciones (establecimiento_id, orden, opcion) VALUES
+  (101, 1, 'Casado con tortilla de maíz'),
+  (101, 2, 'Gallo pinto sin natilla'),
+  (101, 3, 'Picadillo de arracache'),
+  (102, 1, 'Bowl de quinoa'),
+  (102, 2, 'Tacos de hongos'),
+  (102, 3, 'Postre de chía sin azúcar'),
+  (103, 1, 'Pizza con masa de yuca'),
+  (103, 2, 'Pasta de arroz al pomodoro'),
+  (104, 1, 'Pescado a la plancha con ensalada'),
+  (104, 2, 'Ceviche sin galletas'),
+  (105, 1, 'Queque de zanahoria sin azúcar'),
+  (105, 2, 'Pan de yuca'),
+  (105, 3, 'Café con bebida de avena');
+
+-- ---------- Usuarios de laboratorio (contraseñas en el README; solo localhost) ----------
+-- Roles: 1 usuario, 2 colaborador, 3 admin
+INSERT INTO usuarios (id, nombre, primer_apellido, segundo_apellido, clave_hash, rol_id, estado_id, creado_en) VALUES
+  (1, 'Pepe', 'Administrador', '', '$2y$10$ehtuETqcgpdlTSRa3oynTu3NnW6OEwP7VJQ09lwed7QZ0M0RZYbZa', 3, 1, '2026-10-01 08:00:00'),
+  (2, 'Ana', 'Colaboradora', '', '$2y$10$iAIYz53F83NPcGJQ7mh4z.axZnPsKtQZLc27yA.S6ux8Yo3LdhUIC', 2, 1, '2026-10-03 08:00:00'),
+  (3, 'Carlos', 'Usuario', '', '$2y$10$jbmzc2CqsnVxwTrcC2uB/O4.2eUwxS0odubmaG3hUgF941MEHPRmW', 1, 1, '2026-10-10 08:00:00');
+
+INSERT INTO correos (usuario_id, correo, estado_id) VALUES
+  (1, 'admin@nutrichoice.com', 1),
+  (2, 'colaborador@nutrichoice.com', 1),
+  (3, 'carlosusuario@gmail.com', 1);
+
+-- Ana: sin gluten (exclusión). Carlos: sin lactosa + diabetes con límites (antes condición "ambas").
+INSERT INTO usuario_restricciones (usuario_id, restriccion_id, carb_max, azucar_max) VALUES
+  (2, 1, NULL, NULL),
+  (3, 2, NULL, NULL),
+  (3, 8, 30, 6);
+
+-- ---------- Productos (valores por porción) ----------
+-- alergenos_verificados = 0 en el refresco y en la propuesta pendiente: datos de etiqueta sin verificar.
+INSERT INTO productos (id, nombre, marca, categoria_id, precio, ingredientes_etiqueta, alergenos_verificados, porcion_g, calorias, carbohidratos, azucares, fibra, proteina, grasa, sodio, estado_id, creado_en) VALUES
+  (1, 'Pan de molde sin gluten', 'Molino Libre', 1, 3850, 'Harina de arroz, fécula de yuca, agua, aceite vegetal, huevo, levadura, sal.', 1, 50, 120, 22, 2.5, 3, 2, 3, 190, 1, '2026-10-28 08:00:00'),
+  (2, 'Bebida de avena sin azúcar', 'Finca Celeste', 2, 2450, 'Agua, avena certificada sin gluten, aceite de girasol, carbonato de calcio, sal.', 1, 240, 90, 14, 3, 2, 2, 3, 100, 1, '2026-10-30 08:00:00'),
+  (3, 'Tortillas de maíz amarillo', 'Doña Tica', 1, 1200, 'Maíz nixtamalizado, agua, cal.', 1, 60, 130, 27, 0.5, 3, 3, 1.5, 20, 1, '2026-10-15 08:00:00'),
+  (4, 'Galletas de chocolate con maní', 'Crujitos', 3, 1650, 'Harina de trigo, azúcar, maní, cacao, aceite de palma, lecitina de soya.', 1, 30, 150, 19, 9, 1, 3, 7, 95, 1, '2026-09-20 08:00:00'),
+  (5, 'Yogur griego natural deslactosado', 'Lácteos del Valle', 2, 1900, 'Leche descremada deslactosada, cultivos lácticos, enzima lactasa.', 1, 150, 110, 6, 5, 0, 15, 3, 60, 1, '2026-11-02 08:00:00'),
+  (6, 'Pasta de arroz integral', 'Tierra Verde', 4, 2700, 'Arroz integral, agua.', 1, 56, 200, 43, 0, 2, 4, 1.5, 0, 1, '2026-10-05 08:00:00'),
+  (7, 'Eritritol granulado', 'DulceZero', 6, 4200, 'Eritritol.', 1, 5, 0, 5, 0, 0, 0, 0, 0, 1, '2026-11-06 08:00:00'),
+  (8, 'Harina multiuso sin gluten', 'Molino Libre', 1, 3300, 'Harina de arroz, fécula de papa, fécula de yuca, goma xantana.', 1, 30, 105, 24, 0, 1, 1.5, 0.5, 5, 1, '2026-11-08 08:00:00'),
+  (9, 'Refresco de cas sin azúcar', 'Frutal CR', 5, 950, 'Agua, pulpa de cas, ácido cítrico, sucralosa.', 0, 250, 15, 4, 3, 0, 0, 0, 15, 1, '2026-10-20 08:00:00'),
+  (10, 'Mezcla de nueces y semillas', 'Tierra Verde', 3, 3950, 'Almendras, marañón, semillas de marañón, semillas de girasol, semillas de calabaza.', 1, 30, 180, 6, 1.5, 3, 6, 15, 0, 1, '2026-11-09 08:00:00'),
+  (11, 'Galletas de arroz sabor natural', 'Crujitos', 3, 1350, 'Arroz integral, sal.', 0, 18, 70, 15, 0, 0.5, 1.5, 0.5, 30, 3, '2026-11-09 08:00:00');
+
+INSERT INTO producto_ingredientes (producto_id, ingrediente_id) VALUES
+  (1, 1), (1, 3), (1, 7),
+  (2, 25), (2, 38),
   (3, 4),
-  (3, 5),
-  (4, 2),
-  (4, 5),
-  (5, 1),
-  (5, 2),
-  (5, 4),
-  (6, 1),
-  (6, 3),
-  (7, 3),
-  (7, 1),
-  (8, 1),
-  (8, 3),
-  (8, 5),
-  (9, 2),
-  (9, 4),
-  (9, 5),
-  (10, 3),
-  (10, 5);
+  (4, 2), (4, 14), (4, 26), (4, 27), (4, 28),
+  (5, 29),
+  (6, 30),
+  (7, 13),
+  (8, 1), (8, 3), (8, 31), (8, 32),
+  (9, 33), (9, 34),
+  (10, 22), (10, 35), (10, 36), (10, 37),
+  (11, 30);
 
--- Recetas (nutrición total de la receta)
-INSERT INTO recetas (id, titulo, categoria_id, descripcion, tiempo_min, porciones, dificultad, calorias, carbohidratos, azucares, fibra, proteina, grasa, usuario_id, creado_en) VALUES
-  (1, 'Gallo pinto con tortilla de maíz', 7, 'El desayuno tico de siempre, naturalmente sin gluten.', 20, 4, 'Fácil', 1200, 220, 6, 40, 44, 18, 2, '2026-10-25 08:00:00'),
-  (2, 'Queque de zanahoria sin azúcar', 9, 'Endulzado con eritritol y harina de arroz: apto para diabetes y celiaquía.', 60, 10, 'Media', 2100, 290, 25, 18, 32, 120, 3, '2026-11-03 08:00:00'),
-  (3, 'Picadillo de chayote con pollo', 8, 'Plato fuerte bajo en carbohidratos y sin alérgenos comunes.', 35, 4, 'Fácil', 900, 36, 14, 12, 110, 30, 2, '2026-11-07 08:00:00'),
-  (4, 'Pudín de chía con bebida de avena', 10, 'Merienda sin lactosa, alta en fibra. Refrigerar toda la noche.', 10, 2, 'Fácil', 380, 38, 4, 20, 10, 18, 3, '2026-11-01 08:00:00'),
-  (5, 'Arepas de plátano maduro', 7, 'Sin harina de trigo; dulces de forma natural.', 15, 2, 'Fácil', 520, 72, 26, 5, 20, 16, 2, '2026-10-18 08:00:00');
+-- Niveles de presencia: 1 contiene, 2 trazas
+INSERT INTO producto_alergenos (producto_id, restriccion_id, nivel_presencia_id) VALUES
+  (1, 5, 1),
+  (1, 6, 2),
+  (4, 1, 1),
+  (4, 3, 1),
+  (4, 6, 1),
+  (4, 4, 2),
+  (4, 2, 2),
+  (10, 4, 1),
+  (10, 3, 2);
 
-INSERT INTO receta_ingredientes (receta_id, ingrediente_id, cantidad, orden) VALUES
-  (1, 10, '2 tazas cocido', 1),
-  (1, 9, '1 ½ tazas', 2),
-  (1, 24, '½ unidad', 3),
-  (1, 19, '2 cdas picado', 4),
-  (1, 4, '4 tortillas', 5),
-  (2, 1, '2 tazas', 1),
-  (2, 12, '2 tazas rallada', 2),
-  (2, 7, '3 unidades', 3),
-  (2, 13, '¾ taza', 4),
-  (2, 16, '½ taza', 5),
-  (2, 23, '1 cdta', 6),
-  (3, 17, '3 unidades', 1),
-  (3, 18, '400 g desmenuzado', 2),
-  (3, 24, '1 unidad', 3),
-  (3, 19, 'al gusto', 4),
-  (4, 20, '4 cdas', 1),
-  (4, 6, '1 taza', 2),
-  (4, 23, 'una pizca', 3),
-  (4, 13, '1 cdta', 4),
-  (5, 11, '1 unidad', 1),
-  (5, 7, '2 unidades', 2),
-  (5, 1, '3 cdas', 3),
-  (5, 15, '1 cda (opcional)', 4);
+-- Precio por comercio (guía 2.4). NULL: se vende ahí, pero se usa el precio de referencia.
+INSERT INTO producto_tiendas (producto_id, establecimiento_id, precio) VALUES
+  (1, 1, 3850),
+  (1, 3, 3990),
+  (2, 1, 2450),
+  (2, 2, 2390),
+  (2, 4, NULL),
+  (3, 1, 1200),
+  (3, 2, NULL),
+  (3, 4, NULL),
+  (3, 5, 1100),
+  (4, 2, NULL),
+  (4, 5, NULL),
+  (5, 1, 1900),
+  (5, 2, NULL),
+  (5, 4, NULL),
+  (6, 1, 2700),
+  (6, 3, 2850),
+  (7, 3, 4200),
+  (7, 1, NULL),
+  (8, 1, 3300),
+  (8, 3, NULL),
+  (8, 5, 3150),
+  (9, 2, NULL),
+  (9, 4, NULL),
+  (9, 5, NULL),
+  (10, 3, 3950),
+  (10, 5, NULL),
+  (11, 2, NULL);
+
+-- ---------- Recetas (nutrición total de la receta) ----------
+-- Dificultad: 1 Fácil, 2 Media, 3 Alta
+INSERT INTO recetas (id, titulo, categoria_id, descripcion, tiempo_min, porciones, dificultad_id, calorias, carbohidratos, azucares, fibra, proteina, grasa, usuario_id, estado_id, creado_en) VALUES
+  (1, 'Gallo pinto con tortilla de maíz', 1, 'El desayuno tico de siempre, naturalmente sin gluten.', 20, 4, 1, 1200, 220, 6, 40, 44, 18, 2, 1, '2026-10-25 08:00:00'),
+  (2, 'Queque de zanahoria sin azúcar', 3, 'Endulzado con eritritol y harina de arroz: apto para diabetes y celiaquía.', 60, 10, 2, 2100, 290, 25, 18, 32, 120, 3, 1, '2026-11-03 08:00:00'),
+  (3, 'Picadillo de chayote con pollo', 2, 'Plato fuerte bajo en carbohidratos y sin alérgenos comunes.', 35, 4, 1, 900, 36, 14, 12, 110, 30, 2, 1, '2026-11-07 08:00:00'),
+  (4, 'Pudín de chía con bebida de avena', 4, 'Merienda sin lactosa, alta en fibra. Refrigerar toda la noche.', 10, 2, 1, 380, 38, 4, 20, 10, 18, 3, 1, '2026-11-01 08:00:00'),
+  (5, 'Arepas de plátano maduro', 1, 'Sin harina de trigo; dulces de forma natural.', 15, 2, 1, 520, 72, 26, 5, 20, 16, 2, 1, '2026-10-18 08:00:00');
+
+-- Unidades: 1 g, 2 kg, 3 ml, 4 l, 5 taza, 6 cucharada, 7 cucharadita, 8 unidad, 9 pizca, 10 al gusto
+INSERT INTO receta_ingredientes (receta_id, ingrediente_id, cantidad, unidad_id, orden) VALUES
+  (1, 10, 2, 5, 1),
+  (1, 9, 1.5, 5, 2),
+  (1, 24, 0.5, 8, 3),
+  (1, 19, 2, 6, 4),
+  (1, 4, 4, 8, 5),
+  (2, 1, 2, 5, 1),
+  (2, 12, 2, 5, 2),
+  (2, 7, 3, 8, 3),
+  (2, 13, 0.75, 5, 4),
+  (2, 16, 0.5, 5, 5),
+  (2, 23, 1, 7, 6),
+  (3, 17, 3, 8, 1),
+  (3, 18, 400, 1, 2),
+  (3, 24, 1, 8, 3),
+  (3, 19, NULL, 10, 4),
+  (4, 20, 4, 6, 1),
+  (4, 6, 1, 5, 2),
+  (4, 23, 1, 9, 3),
+  (4, 13, 1, 7, 4),
+  (5, 11, 1, 8, 1),
+  (5, 7, 2, 8, 2),
+  (5, 1, 3, 6, 3),
+  (5, 15, 1, 6, 4);
 
 INSERT INTO receta_pasos (receta_id, orden, texto) VALUES
   (1, 1, 'Sofría la cebolla en una cucharada de aceite.'),
@@ -219,47 +334,66 @@ INSERT INTO receta_pasos (receta_id, orden, texto) VALUES
   (5, 2, 'Mezcle con huevo y harina de arroz.'),
   (5, 3, 'Cocine porciones pequeñas en sartén antiadherente.');
 
-INSERT INTO receta_sustituciones (receta_id, original, sustituto, motivo) VALUES
-  (1, 'Salsa inglesa', 'Salsa inglesa certificada sin gluten', 'Algunas marcas contienen malta de cebada.'),
-  (2, 'Azúcar', 'Eritritol', 'Reduce los azúcares por porción sin afectar la glucosa.'),
-  (2, 'Harina de trigo', 'Harina de arroz', 'Libre de gluten.'),
-  (4, 'Leche de vaca', 'Bebida de avena sin gluten', 'Sin lactosa.'),
-  (5, 'Mantequilla de maní', 'Semillas de chía', 'Para personas con alergia al maní.');
+-- ---------- Sustituciones (catálogo general) ----------
+INSERT INTO sustituciones (id, grupo, original, sustituto, uso) VALUES
+  (1, 'Harinas', 'Harina de trigo', 'Harina de arroz + fécula de yuca (70/30)', 'Queques, panes y repostería'),
+  (2, 'Harinas', 'Pan rallado', 'Harina de maíz o tortilla molida', 'Empanizados'),
+  (3, 'Harinas', 'Pasta de trigo', 'Pasta de arroz o de maíz', 'Platos fuertes'),
+  (4, 'Lácteos', 'Leche de vaca', 'Bebida de avena, arroz o coco', 'Batidos, café, repostería'),
+  (5, 'Lácteos', 'Natilla', 'Yogur griego deslactosado', 'Acompañamiento de gallo pinto'),
+  (6, 'Lácteos', 'Mantequilla', 'Aceite de coco', 'Horneado'),
+  (7, 'Azúcares', 'Azúcar blanca', 'Eritritol o stevia', 'Bebidas y repostería'),
+  (8, 'Azúcares', 'Tapa de dulce', 'Canela y vainilla para aromatizar', 'Agua dulce, café'),
+  (9, 'Azúcares', 'Arroz blanco', 'Arroz de coliflor o mitad arroz / mitad vegetales', 'Casado'),
+  (10, 'Otros', 'Huevo (para ligar)', '1 cda de chía + 3 cdas de agua', 'Queques y panqueques'),
+  (11, 'Otros', 'Mantequilla de maní', 'Pasta de semillas de girasol', 'Untables y batidos'),
+  (12, 'Otros', 'Salsa inglesa', 'Salsa inglesa certificada sin gluten', 'Aderezos y guisos'),
+  (13, 'Otros', 'Mantequilla de maní', 'Semillas de chía', 'Arepas y batidos');
 
--- Comunidad
-INSERT INTO resenas (id, tipo, ref_id, usuario_id, puntaje, comentario, creado_en) VALUES
-  (1, 'producto', 1, 2, 5, 'Suave y no se desmorona. El mejor pan sin gluten que he probado en el país.', '2026-11-01 08:00:00'),
-  (2, 'producto', 1, 3, 4, 'Buen sabor; tostado queda excelente.', '2026-11-04 08:00:00'),
-  (3, 'receta', 2, 2, 5, 'Quedó húmedo y nadie notó que era sin azúcar.', '2026-11-05 08:00:00'),
-  (4, 'restaurante', 101, 2, 5, 'Cocina realmente separada; el personal conoce la celiaquía.', '2026-10-29 08:00:00'),
-  (5, 'restaurante', 102, 3, 4, 'Muchas opciones sin lácteos y con información nutricional.', '2026-11-02 08:00:00'),
-  (6, 'restaurante', 105, 3, 5, 'Indican los carbohidratos de cada postre. ¡Muy útil!', '2026-11-06 08:00:00');
+INSERT INTO sustitucion_restricciones (sustitucion_id, restriccion_id) VALUES
+  (1, 1), (2, 1), (3, 1),
+  (4, 2), (5, 2), (6, 2),
+  (7, 8), (8, 8), (9, 8),
+  (10, 5), (11, 3), (12, 1), (13, 3);
 
--- Propuestas de la comunidad (ocultas hasta su aprobación)
-INSERT INTO productos (id, nombre, marca, categoria_id, precio, porcion_g, calorias, carbohidratos, azucares, fibra, proteina, grasa, sodio, ingredientes, publicado, creado_en) VALUES
-  (11, 'Galletas de arroz sabor natural', 'Crujitos', 3, 1350, 18, 70, 15, 0, 0.5, 1.5, 0.5, 30, 'Arroz integral, sal.', 0, '2026-11-09 08:00:00');
+-- Sustituciones sugeridas en cada receta (antes guardaban el texto; ahora apuntan al catálogo)
+INSERT INTO receta_sustituciones (receta_id, sustitucion_id, motivo) VALUES
+  (1, 12, 'Algunas marcas contienen malta de cebada.'),
+  (2, 7, 'Reduce los azúcares por porción sin afectar la glucosa.'),
+  (2, 1, 'Libre de gluten.'),
+  (4, 4, 'Sin lactosa.'),
+  (5, 13, 'Para personas con alergia al maní.');
 
-INSERT INTO producto_tiendas (producto_id, establecimiento_id) VALUES
-  (11, 2);
+-- ---------- Comunidad ----------
+INSERT INTO resenas_productos (producto_id, usuario_id, puntaje, comentario, creado_en) VALUES
+  (1, 2, 5, 'Suave y no se desmorona. El mejor pan sin gluten que he probado en el país.', '2026-11-01 08:00:00'),
+  (1, 3, 4, 'Buen sabor; tostado queda excelente.', '2026-11-04 08:00:00');
 
-INSERT INTO establecimientos (id, nombre, tipo, provincia, direccion, telefono, tipo_comida, seguridad, info_nutricional, publicado) VALUES
-  (106, 'Soda El Maicito', 'restaurante', 'Limón', 'Limón centro (dirección sin verificar)', '', 'Comida típica', 'opciones_adaptadas', 0, 0);
+INSERT INTO resenas_recetas (receta_id, usuario_id, puntaje, comentario, creado_en) VALUES
+  (2, 2, 5, 'Quedó húmedo y nadie notó que era sin azúcar.', '2026-11-05 08:00:00');
 
-INSERT INTO aportes (id, usuario_id, tipo, entidad, ref_id, corrige_id, titulo, descripcion, estado, motivo, creado_en) VALUES
-  (1, 2, 'producto', NULL, 11, NULL, 'Galletas de arroz sabor natural', '', 'pendiente', '', '2026-11-09 08:00:00'),
-  (2, 3, 'reporte', 'producto', 1, NULL, 'Precio desactualizado: Pan de molde sin gluten', 'En La Cosecha de Curridabat ahora cuesta ₡3 990.', 'pendiente', '', '2026-11-10 08:00:00'),
-  (3, 2, 'restaurante', NULL, 106, NULL, 'Soda El Maicito', '', 'rechazado', 'No se pudo verificar la dirección ni el teléfono.', '2026-10-20 08:00:00'),
-  (4, 3, 'receta', NULL, 4, NULL, 'Pudín de chía con bebida de avena', '', 'aprobado', '', '2026-10-31 08:00:00');
+INSERT INTO resenas_establecimientos (establecimiento_id, usuario_id, puntaje, comentario, creado_en) VALUES
+  (101, 2, 5, 'Cocina realmente separada; el personal conoce la celiaquía.', '2026-10-29 08:00:00'),
+  (102, 3, 4, 'Muchas opciones sin lácteos y con información nutricional.', '2026-11-02 08:00:00'),
+  (105, 3, 5, 'Indican los carbohidratos de cada postre. ¡Muy útil!', '2026-11-06 08:00:00');
 
-INSERT INTO favoritos (usuario_id, tipo, ref_id) VALUES
-  (3, 'producto', 2),
-  (3, 'receta', 2),
-  (3, 'restaurante', 105);
+INSERT INTO favoritos_productos (usuario_id, producto_id) VALUES (3, 2);
+INSERT INTO favoritos_recetas (usuario_id, receta_id) VALUES (3, 2);
+INSERT INTO favoritos_establecimientos (usuario_id, establecimiento_id) VALUES (3, 105);
 
-INSERT INTO lista_compras (usuario_id, texto, origen, hecho) VALUES
-  (3, 'Bebida de avena sin azúcar', 'Producto', 0);
+-- Aportes. Tipos: 1 nuevo, 2 correccion, 3 reporte. Estados: 3 pendiente, 4 aprobado, 5 rechazado.
+-- La propuesta rechazada (106) queda inactiva, igual que lo haría sp_aporte_guardar.
+INSERT INTO aportes (id, usuario_id, tipo_aporte_id, producto_id, receta_id, establecimiento_id, titulo, descripcion, estado_id, motivo, creado_en) VALUES
+  (1, 2, 1, 11, NULL, NULL, 'Galletas de arroz sabor natural', '', 3, '', '2026-11-09 08:00:00'),
+  (2, 3, 3, 1, NULL, NULL, 'Precio desactualizado: Pan de molde sin gluten', 'En La Cosecha de Curridabat ahora cuesta ₡3 990.', 3, '', '2026-11-10 08:00:00'),
+  (3, 2, 1, NULL, NULL, 106, 'Soda El Maicito', '', 5, 'No se pudo verificar la dirección ni el teléfono.', '2026-10-20 08:00:00'),
+  (4, 3, 1, NULL, 4, NULL, 'Pudín de chía con bebida de avena', '', 4, '', '2026-10-31 08:00:00');
 
--- Primeros pasos
+-- Lista de compras (3 pendiente, 7 completado)
+INSERT INTO lista_compras (usuario_id, texto, receta_id, estado_id) VALUES
+  (3, 'Bebida de avena sin azúcar', NULL, 3);
+
+-- ---------- Primeros pasos ----------
 INSERT INTO guias (clave, titulo, resumen, orden) VALUES
   ('celiaquia', 'Enfermedad celíaca', 'Una dieta sin gluten estricta y de por vida.', 1),
   ('diabetes', 'Diabetes', 'Conteo de carbohidratos, porciones y elecciones informadas.', 2),
@@ -316,17 +450,3 @@ INSERT INTO guia_puntos (seccion_id, orden, texto) VALUES
   (12, 1, 'Informe su alergia al ordenar, no solo al mesero sino a cocina.'),
   (12, 2, 'Lleve consigo la medicación indicada por su médico.'),
   (12, 3, 'Consulte las reseñas de otras personas con su misma restricción.');
-
-INSERT INTO sustituciones (grupo, original, sustituto, uso, aplica_a) VALUES
-  ('Harinas', 'Harina de trigo', 'Harina de arroz + fécula de yuca (70/30)', 'Queques, panes y repostería', 'gluten'),
-  ('Harinas', 'Pan rallado', 'Harina de maíz o tortilla molida', 'Empanizados', 'gluten'),
-  ('Harinas', 'Pasta de trigo', 'Pasta de arroz o de maíz', 'Platos fuertes', 'gluten'),
-  ('Lácteos', 'Leche de vaca', 'Bebida de avena, arroz o coco', 'Batidos, café, repostería', 'lactosa'),
-  ('Lácteos', 'Natilla', 'Yogur griego deslactosado', 'Acompañamiento de gallo pinto', 'lactosa'),
-  ('Lácteos', 'Mantequilla', 'Aceite de coco', 'Horneado', 'lactosa'),
-  ('Azúcares', 'Azúcar blanca', 'Eritritol o stevia', 'Bebidas y repostería', 'diabetes'),
-  ('Azúcares', 'Tapa de dulce', 'Canela y vainilla para aromatizar', 'Agua dulce, café', 'diabetes'),
-  ('Azúcares', 'Arroz blanco', 'Arroz de coliflor o mitad arroz / mitad vegetales', 'Casado', 'diabetes'),
-  ('Otros', 'Huevo (para ligar)', '1 cda de chía + 3 cdas de agua', 'Queques y panqueques', 'huevo'),
-  ('Otros', 'Mantequilla de maní', 'Pasta de semillas de girasol', 'Untables y batidos', 'mani');
-

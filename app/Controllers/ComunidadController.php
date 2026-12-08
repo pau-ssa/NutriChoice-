@@ -70,7 +70,7 @@ final class ComunidadController
         csrf_comprobar();
         $tipo = post_texto('tipo');
         $refId = identificador('ref_id', INPUT_POST);
-        if (!$this->nombreDe($tipo, $refId)) throw new HttpException(404, 'El elemento no existe.');
+        if (!$this->nombreDe($tipo, $refId, true)) throw new HttpException(404, 'El elemento no existe.');
         $puntaje = (int) post_texto('puntaje');
         $comentario = post_texto('comentario');
         if ($puntaje < 1 || $puntaje > 5 || largo_utf8($comentario) < 5 || largo_utf8($comentario) > 600) {
@@ -86,14 +86,17 @@ final class ComunidadController
         exit;
     }
 
-    private function nombreDe(string $entidad, int $id): ?string
+    /** Nombre del registro; con $publicado = true solo si está publicado (las reseñas no aplican a propuestas). */
+    private function nombreDe(string $entidad, int $id, bool $publicado = false): ?string
     {
         if ($id < 1) return null;
-        return match ($entidad) {
-            'producto' => (new Producto())->obtener($id)['nombre'] ?? null,
-            'receta' => (new Receta())->obtener($id)['titulo'] ?? null,
-            'restaurante' => (($r = (new Establecimiento())->obtener($id)) && $r['tipo'] === 'restaurante') ? $r['nombre'] : null,
+        $fila = match ($entidad) {
+            'producto' => (new Producto())->obtener($id),
+            'receta' => (new Receta())->obtener($id),
+            'restaurante' => (($r = (new Establecimiento())->obtener($id)) && $r['tipo'] === 'restaurante') ? $r : null,
             default => null,
         };
+        if (!$fila || ($publicado && !$fila['publicado'])) return null;
+        return $fila['nombre'] ?? $fila['titulo'] ?? null;
     }
 }

@@ -35,7 +35,7 @@ final class RecetaController
             'recetas' => $this->recetas->buscar($filtros),
             'filtros' => $filtros,
             'categorias' => (new Categoria())->listar('receta'),
-            'nombresCat' => (new Categoria())->nombres(),
+            'nombresCat' => (new Categoria())->nombres('receta'),
             'restricciones' => $restr->listar(),
             'perfil' => Auth::perfil(),
         ], 'Recetas');
@@ -50,7 +50,7 @@ final class RecetaController
         $autor = (new Usuario())->obtener((int) $r['usuario_id']);
         View::render('recetas/detalle', [
             'r' => $r,
-            'categoria' => (new Categoria())->nombres()[$r['categoria_id']] ?? '',
+            'categoria' => $r['categoria'],
             'autor' => $autor['nombre'] ?? 'Comunidad NutriChoice',
             'etiquetas' => Receta::etiquetas($r),
             'aptitud' => Usuario::aptitud($perfil, $r['contiene'], [], $r['porcion']),
@@ -117,20 +117,30 @@ final class RecetaController
             'porciones' => (int) validar_numero('porciones', 'Porciones', 1, 100, $err),
             'dificultad' => in_array(post_texto('dificultad'), ['Fácil', 'Media', 'Alta'], true) ? post_texto('dificultad') : 'Fácil',
         ];
-        // Filas dinámicas de ingredientes (ingrediente_id[] y cantidad[]).
+        // Filas dinámicas de ingredientes (ingrediente_id[], cantidad[] y unidad[]).
         $validos = array_keys((new Ingrediente())->porId());
         $ids = post_lista('ingrediente_id');
         $cantidades = post_lista('cantidad');
+        $unidades = post_lista('unidad');
         $d['ingredientes'] = [];
+        $usados = [];
         foreach ($ids as $i => $id) {
             $id = (int) $id;
-            $cant = trim($cantidades[$i] ?? '');
+            $cant = str_replace(',', '.', trim($cantidades[$i] ?? ''));
+            $unidad = in_array($unidades[$i] ?? '', Receta::UNIDADES, true) ? $unidades[$i] : '';
             if ($id === 0 && $cant === '') continue;
-            if (!in_array($id, $validos, true) || $cant === '' || largo_utf8($cant) > 60) {
-                $err[] = 'Cada ingrediente debe existir en el catálogo y tener una cantidad (máx. 60 caracteres).';
+            $cantidadValida = $unidad === 'al gusto' ? $cant === '' || (is_numeric($cant) && (float) $cant > 0)
+                : is_numeric($cant) && (float) $cant > 0 && (float) $cant <= 99999;
+            if (!in_array($id, $validos, true) || $unidad === '' || !$cantidadValida) {
+                $err[] = 'Cada ingrediente debe existir en el catálogo, con una cantidad mayor que 0 y su unidad (o «al gusto»).';
                 break;
             }
-            $d['ingredientes'][] = ['ingrediente_id' => $id, 'cantidad' => $cant];
+            if (in_array($id, $usados, true)) {
+                $err[] = 'Cada ingrediente se agrega una sola vez.';
+                break;
+            }
+            $usados[] = $id;
+            $d['ingredientes'][] = ['ingrediente_id' => $id, 'cantidad' => $cant, 'unidad' => $unidad];
         }
         if (!$d['ingredientes']) $err[] = 'Agregue al menos un ingrediente.';
         $d['pasos'] = lineas(validar_texto('pasos', 'Pasos', 5000, $err));

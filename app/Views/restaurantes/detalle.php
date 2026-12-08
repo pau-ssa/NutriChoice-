@@ -83,7 +83,7 @@
       <section class="panel">
         <h2>Ubicación y contacto</h2>
         <ul class="lista-simple">
-          <li><strong>Dirección:</strong> <?= e($r['direccion']) ?>, <?= e($r['provincia']) ?></li>
+          <li><strong>Dirección:</strong> <?= e($r['direccion']) ?>, <?= e($r['ubicacion']) ?></li>
           <li><strong>Teléfono:</strong> <a href="tel:<?= e(preg_replace('/\D/', '', $r['telefono'])) ?>"><?= e($r['telefono']) ?></a></li>
           <?php if ($r['horario'] !== ''): ?><li><strong>Horario:</strong> <?= e($r['horario']) ?></li><?php endif; ?>
         </ul>

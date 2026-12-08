@@ -255,7 +255,8 @@ label.chip { cursor: pointer; }
 
 /* Filtros en móviles y filas dinámicas de ingredientes */
 .filtros__alternar { display: none; }
-.fila-ingrediente { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: .5rem; }
+.fila-ingrediente { display: grid; grid-template-columns: 1.4fr .7fr .8fr auto; gap: .5rem; }
+.tienda-precio { display: grid; gap: .25rem; }
 
 /* Administración */
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }

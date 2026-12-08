@@ -98,7 +98,7 @@ $nombresRestr = array_column($restricciones, 'nombre', 'clave');
                 <p class="tarjeta__alergenos">Contiene: <?= e(implode(', ', array_map(fn($c) => mb_strtolower(str_replace('Sin ', '', $nombresRestr[$c] ?? $c)), $p['contiene']))) ?></p>
               <?php endif; ?>
               <div class="tarjeta__pie">
-                <span class="tarjeta__precio"><?= e(colones($p['precio'])) ?></span>
+                <span class="tarjeta__precio"><?= e(colones($p['precio_tienda'] ?? $p['precio'])) ?></span>
                 <a class="btn btn--primario btn--sm" href="<?= e(ruta('producto', (int) $p['id'])) ?>">Ver detalle</a>
               </div>
             </div>

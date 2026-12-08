@@ -117,7 +117,10 @@ final class PerfilController
             'restaurante' => (new Establecimiento())->obtener($refId),
             default => null,
         };
-        if (!$existe) throw new HttpException(404, 'El elemento no existe.');
+        // Solo se guardan como favoritos los registros publicados (guía 2.3).
+        if (!$existe || !$existe['publicado'] || ($tipo === 'restaurante' && $existe['tipo'] !== 'restaurante')) {
+            throw new HttpException(404, 'El elemento no existe.');
+        }
         $agregado = $this->usuarios->alternarFavorito($this->yo['id'], $tipo, $refId);
         aviso($agregado ? 'Agregado a tus favoritos.' : 'Quitado de tus favoritos.', 'info');
         $this->volver($tipo, $refId);
@@ -135,7 +138,7 @@ final class PerfilController
         $tipo = post_texto('tipo');
         if ($tipo === 'producto') {
             $p = (new Producto())->obtener(identificador('ref_id', INPUT_POST)) ?? throw new HttpException(404, 'Producto inexistente.');
-            $n = $this->usuarios->agregarCompras($this->yo['id'], [$p['nombre'] . ' (' . $p['marca'] . ')'], 'Producto');
+            $n = $this->usuarios->agregarCompras($this->yo['id'], [$p['nombre'] . ' (' . $p['marca'] . ')']);
             aviso($n ? 'Producto agregado a la lista de compras.' : 'El producto ya estaba en tu lista.', 'info');
             $this->volver('producto', (int) $p['id']);
         }
@@ -150,7 +153,7 @@ final class PerfilController
                     $aptos[] = $ing['nombre'] . ' — ' . $ing['cantidad'];
                 }
             }
-            $n = $this->usuarios->agregarCompras($this->yo['id'], $aptos, 'Receta: ' . $r['titulo']);
+            $n = $this->usuarios->agregarCompras($this->yo['id'], $aptos, (int) $r['id']);
             $msg = "Se agregaron {$n} ingrediente(s) a tu lista.";
             if ($omitidos) $msg .= ' Omitidos por tu perfil: ' . implode(', ', $omitidos) . '. Revisa las sustituciones sugeridas.';
             aviso($msg, $omitidos ? 'info' : 'ok');
@@ -160,7 +163,7 @@ final class PerfilController
         if ($texto === '' || largo_utf8($texto) > 120) {
             aviso('Escribe un artículo de hasta 120 caracteres.', 'error');
         } else {
-            $this->usuarios->agregarCompras($this->yo['id'], [$texto], 'Manual');
+            $this->usuarios->agregarCompras($this->yo['id'], [$texto]);
         }
         redirigir('compras');
     }

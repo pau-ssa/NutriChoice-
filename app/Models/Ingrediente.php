@@ -58,6 +58,19 @@ final class Ingrediente
             Procedimientos::filas($this->db, 'sp_sustitucion_consultar', [$grupo]));
     }
 
+    /** Id de la sustitución original → sustituto en el catálogo general; si no existe, se crea en el grupo "Otros". */
+    public function idSustitucion(string $original, string $sustituto): int
+    {
+        $original = cortar_utf8(trim($original), 120);
+        $sustituto = cortar_utf8(trim($sustituto), 160);
+        foreach ($this->sustituciones() as $s) {
+            if (mb_strtolower($s['original']) === mb_strtolower($original) && mb_strtolower($s['sustituto']) === mb_strtolower($sustituto)) {
+                return (int) $s['id'];
+            }
+        }
+        return Procedimientos::id($this->db, 'sp_sustitucion_guardar', [0, 'Otros', $original, $sustituto, 'Sugerida en una receta', '']);
+    }
+
     public function gruposSustitucion(): array
     {
         return array_values(array_unique(array_column($this->sustituciones(), 'grupo')));

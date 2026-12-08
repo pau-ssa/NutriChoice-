@@ -18,15 +18,40 @@ final class Restriccion
 
     private static ?array $cache = null;
 
+    public const TIPOS = [1 => 'Alergia', 2 => 'Intolerancia', 3 => 'Estilo de alimentación', 4 => 'Condición de salud'];
+
+    /** Todas las restricciones, también las de control (diabetes). */
+    public function todas(): array
+    {
+        return self::$cache ??= array_map(function (array $r) {
+            $r['excluye'] = (bool) $r['excluye'];
+            $r['evitar_trazas'] = (bool) $r['evitar_trazas'];
+            return $r;
+        }, Procedimientos::filas($this->db, 'sp_restriccion_consultar', [0]));
+    }
+
+    /** Restricciones por exclusión: las que se marcan como alérgenos y filtran el catálogo. */
     public function listar(): array
     {
-        return self::$cache ??= Procedimientos::filas($this->db, 'sp_restriccion_consultar', [0]);
+        return array_values(array_filter($this->todas(), fn($r) => $r['excluye']));
+    }
+
+    /** Claves de las restricciones de control (p. ej. diabetes), que se manejan con rangos. */
+    public function clavesControl(): array
+    {
+        return array_column(array_filter($this->todas(), fn($r) => !$r['excluye']), 'clave');
+    }
+
+    /** Quita de la lista las claves de control y las que no existen. */
+    public function soloExclusion(array $claves): array
+    {
+        return array_values(array_intersect(array_column($this->listar(), 'clave'), $claves));
     }
 
     /** Mapa clave => nombre, p. ej. ['gluten' => 'Sin gluten']. */
     public function nombres(): array
     {
-        return array_column($this->listar(), 'nombre', 'clave');
+        return array_column($this->todas(), 'nombre', 'clave');
     }
 
     /** Devuelve solo las claves válidas de la lista recibida. */
@@ -37,13 +62,16 @@ final class Restriccion
 
     public function obtener(int $id): ?array
     {
-        return Procedimientos::uno($this->db, 'sp_restriccion_consultar', [$id]);
+        $r = Procedimientos::uno($this->db, 'sp_restriccion_consultar', [$id]);
+        if ($r) $r['evitar_trazas'] = (bool) $r['evitar_trazas'];
+        return $r;
     }
 
     public function guardar(int $id, array $d): int
     {
         self::$cache = null;
-        return Procedimientos::id($this->db, 'sp_restriccion_guardar', [$id, $d['clave'], $d['nombre'], $d['descripcion']]);
+        return Procedimientos::id($this->db, 'sp_restriccion_guardar', [$id, $d['clave'], $d['nombre'], $d['descripcion'],
+            (int) $d['tipo_restriccion_id'], !empty($d['evitar_trazas']) ? 1 : 0]);
     }
 
     /** Borra el registro. Lanza PDOException 23000 si está en uso (llave foránea RESTRICT). */

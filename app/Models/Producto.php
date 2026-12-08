@@ -16,7 +16,7 @@ final class Producto
         $this->db = Database::obtener();
     }
 
-    private const DECIMALES = ['precio', 'porcion_g', 'calorias', 'carbohidratos', 'azucares', 'fibra', 'proteina', 'grasa', 'sodio'];
+    private const DECIMALES = ['precio', 'precio_tienda', 'porcion_g', 'calorias', 'carbohidratos', 'azucares', 'fibra', 'proteina', 'grasa', 'sodio'];
     private const SIN_FILTROS = ['q' => '', 'categoria' => 0, 'marca' => '', 'tienda' => 0, 'precio_max' => null,
         'restricciones' => [], 'carb_max' => null, 'azucar_max' => null, 'orden' => 'nombre'];
 
@@ -27,6 +27,18 @@ final class Producto
         $f['trazas'] = lista_csv($f['trazas']);
         $f['tiendas'] = array_map('intval', lista_csv($f['tiendas']));
         $f['publicado'] = (bool) $f['publicado'];
+        $f['alergenos_verificados'] = (bool) $f['alergenos_verificados'];
+        // "ingredientes" es el texto de la etiqueta; los ingredientes del catálogo van aparte (guía 2.2).
+        $f['ingredientes_catalogo'] = $f['ingredientes'];
+        $f['ingredientes'] = $f['ingredientes_etiqueta'];
+        $f['ingredientes_ids'] = array_map('intval', lista_csv($f['ingredientes_ids']));
+        // Precio en cada comercio (guía 2.4): id del comercio => precio, o null si no se conoce.
+        $precios = [];
+        foreach (lista_csv($f['precios_tienda']) as $par) {
+            [$tienda, $precio] = array_pad(explode(':', $par, 2), 2, '');
+            $precios[(int) $tienda] = $precio === '' ? null : (float) $precio;
+        }
+        $f['precios_tienda'] = $precios;
         return $f;
     }
 
@@ -76,8 +88,14 @@ final class Producto
         return Procedimientos::id($this->db, 'sp_producto_guardar', [
             $id, $d['nombre'], $d['marca'], (int) $d['categoria_id'], (string) $d['precio'], (string) $d['porcion_g'],
             (string) $d['calorias'], (string) $d['carbohidratos'], (string) $d['azucares'], (string) $d['fibra'],
-            (string) $d['proteina'], (string) $d['grasa'], (string) $d['sodio'], $d['ingredientes'],
-            implode(',', $d['contiene']), implode(',', $d['trazas']), implode(',', $d['tiendas']), $publicado ? 1 : 0,
+            (string) $d['proteina'], (string) $d['grasa'], (string) $d['sodio'],
+            implode(',', $d['ingredientes_ids'] ?? []), $d['ingredientes'],
+            implode(',', $d['contiene']), implode(',', $d['trazas']), !empty($d['alergenos_verificados']) ? 1 : 0,
+            implode(',', array_map(function ($tienda) use ($d) {
+                $precio = $d['precios_tienda'][$tienda] ?? null;
+                return $precio === null ? (string) $tienda : $tienda . ':' . $precio;
+            }, $d['tiendas'])),
+            $publicado ? 1 : 0,
         ]);
     }
 

@@ -35,13 +35,23 @@ $nutrientes = ['porcion_g' => 'Porción (g/ml)', 'calorias' => 'Calorías (kcal)
         </select>
       </div>
       <div class="campo">
-        <label class="campo__etiqueta" for="precio">Precio aproximado (₡) *</label>
+        <label class="campo__etiqueta" for="precio">Precio de referencia (₡) *</label>
         <input class="campo__control" id="precio" name="precio" type="number" min="0" step="5" required value="<?= e($datos['precio']) ?>">
       </div>
     </div>
     <div class="campo">
       <label class="campo__etiqueta" for="ingredientes">Ingredientes (como aparecen en la etiqueta) *</label>
-      <textarea class="campo__control" id="ingredientes" name="ingredientes" required maxlength="2000" data-contador><?= e($datos['ingredientes']) ?></textarea>
+      <textarea class="campo__control" id="ingredientes" name="ingredientes" required maxlength="1000" data-contador><?= e($datos['ingredientes']) ?></textarea>
+      <span class="campo__ayuda">Se guarda como texto informativo, tal como lo indica el empaque.</span>
+    </div>
+    <div class="campo">
+      <span class="campo__etiqueta">Ingredientes del catálogo</span>
+      <div class="chips">
+        <?php foreach ($ingredientesCat as $ing): $sel = in_array((int) $ing['id'], $datos['ingredientes_ids'], true); ?>
+          <label class="chip<?= $sel ? ' chip--activo' : '' ?>"><input class="sr-only" type="checkbox" name="ingredientes_ids[]" value="<?= (int) $ing['id'] ?>"<?= marcado($sel) ?>> <?= e($ing['nombre']) ?></label>
+        <?php endforeach; ?>
+      </div>
+      <span class="campo__ayuda">Permiten buscar productos por ingrediente y detectar restricciones automáticamente.</span>
     </div>
 
     <h2>Información nutricional por porción</h2>
@@ -66,13 +76,19 @@ $nutrientes = ['porcion_g' => 'Porción (g/ml)', 'calorias' => 'Calorías (kcal)
         </div>
       </div>
     <?php endforeach; ?>
+    <label class="opcion"><input type="checkbox" name="alergenos_verificados" value="1"<?= marcado(!empty($datos['alergenos_verificados'])) ?>> Los alérgenos se verificaron con la etiqueta del producto</label>
+    <p class="campo__ayuda">Si no se marca, el producto no se recomienda como seguro a perfiles con restricciones por exclusión.</p>
     <div class="campo">
-      <span class="campo__etiqueta">Dónde se compra *</span>
+      <span class="campo__etiqueta">Dónde se compra y a qué precio *</span>
       <div class="opciones-grid">
-        <?php foreach ($tiendas as $tid => $tnombre): ?>
-          <label class="opcion"><input type="checkbox" name="tiendas[]" value="<?= (int) $tid ?>"<?= marcado(in_array((int) $tid, array_map('intval', $datos['tiendas']), true)) ?>> <?= e($tnombre) ?></label>
+        <?php foreach ($tiendas as $tid => $tnombre): $tid = (int) $tid; $sel = in_array($tid, array_map('intval', $datos['tiendas']), true); ?>
+          <div class="tienda-precio">
+            <label class="opcion"><input type="checkbox" name="tiendas[]" value="<?= $tid ?>"<?= marcado($sel) ?> data-precio-tienda="precio_tienda_<?= $tid ?>"> <?= e($tnombre) ?></label>
+            <input class="campo__control" id="precio_tienda_<?= $tid ?>" name="precio_tienda[<?= $tid ?>]" type="number" min="0" step="5" placeholder="Precio (opcional)" aria-label="Precio en <?= e($tnombre) ?>" value="<?= e($datos['precios_tienda'][$tid] ?? '') ?>"<?= $sel ? '' : ' disabled' ?>>
+          </div>
         <?php endforeach; ?>
       </div>
+      <span class="campo__ayuda">Si no conoce el precio en un comercio, se muestra el precio de referencia.</span>
     </div>
     <div class="formulario__acciones">
       <a class="btn btn--secundario" href="<?= e($volver) ?>">Cancelar</a>

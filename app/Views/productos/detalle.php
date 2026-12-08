@@ -17,6 +17,8 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
       </div>
       <?php if (!$aptitud['evaluado']): ?>
         <div class="alerta alerta--aviso"><a href="<?= e(ruta('login')) ?>">Inicie sesión</a> para saber si es apto según su perfil.</div>
+      <?php elseif ($aptitud['sin_verificar']): ?>
+        <div class="alerta alerta--aviso"><strong>Datos no verificados.</strong> Los alérgenos de este producto aún no se han verificado con su etiqueta; no lo consideres seguro para tu perfil sin revisar el empaque.</div>
       <?php elseif ($aptitud['apto']): ?>
         <div class="alerta alerta--exito"><strong>✓ Apto para tu perfil.</strong>
           <?php if ($aptitud['trazas']): ?>Atención: puede contener trazas de <?= e($aTexto($aptitud['trazas'])) ?>.<?php endif; ?></div>
@@ -31,9 +33,18 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
         <p><?= e($p['ingredientes']) ?></p>
         <h3>Alérgenos</h3>
         <ul class="lista-simple">
-          <li><strong>Contiene:</strong> <?= e($p['contiene'] ? $aTexto($p['contiene']) : 'ninguno de los alérgenos registrados') ?></li>
-          <li><strong>Puede contener trazas de:</strong> <?= e($p['trazas'] ? $aTexto($p['trazas']) : 'no declara') ?></li>
+          <?php if ($p['alergenos_verificados']): ?>
+            <li><strong>Contiene:</strong> <?= e($p['contiene'] ? $aTexto($p['contiene']) : 'ninguno de los alérgenos registrados') ?></li>
+            <li><strong>Puede contener:</strong> <?= e($p['trazas'] ? $aTexto($p['trazas']) : 'no declara') ?></li>
+          <?php else: ?>
+            <li><strong>Datos no verificados:</strong> los alérgenos aún no se han comparado con la etiqueta. Revise el empaque antes de consumirlo.</li>
+            <?php if ($p['contiene']): ?><li><strong>Contiene (sin verificar):</strong> <?= e($aTexto($p['contiene'])) ?></li><?php endif; ?>
+            <?php if ($p['trazas']): ?><li><strong>Puede contener (sin verificar):</strong> <?= e($aTexto($p['trazas'])) ?></li><?php endif; ?>
+          <?php endif; ?>
         </ul>
+        <?php if ($p['ingredientes_catalogo'] !== ''): ?>
+          <p class="texto-suave">Ingredientes del catálogo: <?= e($p['ingredientes_catalogo']) ?></p>
+        <?php endif; ?>
         <div class="acciones" style="margin-top: 1rem">
           <?php if (Auth::haySesion()): ?>
             <form method="post" action="<?= e(ruta('favorito_alternar')) ?>">
@@ -56,7 +67,9 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
         <h2>Dónde comprarlo</h2>
         <ul class="lista-simple">
           <?php foreach ($tiendas as $t): ?>
-            <li><strong><?= e($t['nombre']) ?></strong> <span class="texto-suave">· <?= e($t['direccion']) ?>, <?= e($t['provincia']) ?> · Tel. <?= e($t['telefono']) ?></span></li>
+            <?php $precio = $p['precios_tienda'][(int) $t['id']] ?? null; ?>
+            <li><strong><?= e($t['nombre']) ?></strong> · <span class="tarjeta__precio"><?= e(colones($precio ?? $p['precio'])) ?></span><?= $precio === null ? ' <span class="texto-suave">(referencia)</span>' : '' ?>
+              <span class="texto-suave">· <?= e($t['direccion']) ?>, <?= e($t['ubicacion']) ?><?= $t['telefono'] !== '' ? ' · Tel. ' . e($t['telefono']) : '' ?></span></li>
           <?php endforeach; ?>
         </ul>
       </section>

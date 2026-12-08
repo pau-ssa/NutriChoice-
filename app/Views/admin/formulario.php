@@ -36,8 +36,12 @@ use App\Controllers\AdminController;
       <?php elseif ($tipo === 'categorias'): ?>
         <div class="campo">
           <span class="campo__etiqueta">Clasifica</span>
-          <label class="opcion"><input type="radio" name="tipo_categoria" value="producto"<?= marcado($datos['tipo'] === 'producto') ?>> Productos</label>
-          <label class="opcion"><input type="radio" name="tipo_categoria" value="receta"<?= marcado($datos['tipo'] === 'receta') ?>> Recetas</label>
+          <label class="opcion"><input type="radio" name="tipo_categoria" value="producto"<?= marcado($datos['tipo'] === 'producto') ?><?= $id ? ' disabled' : '' ?>> Productos</label>
+          <label class="opcion"><input type="radio" name="tipo_categoria" value="receta"<?= marcado($datos['tipo'] === 'receta') ?><?= $id ? ' disabled' : '' ?>> Recetas</label>
+          <?php if ($id): ?>
+            <input type="hidden" name="tipo_categoria" value="<?= e($datos['tipo']) ?>">
+            <span class="campo__ayuda">Una categoría existente no cambia de tipo: productos y recetas usan tablas distintas.</span>
+          <?php endif; ?>
         </div>
       <?php elseif ($tipo === 'caracteristicas'): ?>
         <div class="campo">
@@ -49,6 +53,14 @@ use App\Controllers\AdminController;
           <label class="campo__etiqueta" for="descripcion">Descripción</label>
           <textarea class="campo__control" id="descripcion" name="descripcion" maxlength="300"><?= e($datos['descripcion']) ?></textarea>
         </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="tipo_restriccion_id">Tipo *</label>
+          <select class="campo__control" id="tipo_restriccion_id" name="tipo_restriccion_id" required>
+            <?php foreach ($tiposRestr as $v => $t): ?><option value="<?= (int) $v ?>"<?= marcado((int) ($datos['tipo_restriccion_id'] ?? 1) === $v, 'selected') ?>><?= e($t) ?></option><?php endforeach; ?>
+          </select>
+          <span class="campo__ayuda">Las condiciones de salud (p. ej. diabetes) se controlan con rangos; las demás excluyen productos.</span>
+        </div>
+        <label class="opcion"><input type="checkbox" name="evitar_trazas" value="1"<?= marcado(!empty($datos['evitar_trazas'])) ?>> También excluir productos que «pueden contener» trazas</label>
       <?php else: ?>
         <div class="formulario__fila">
           <div class="campo">
@@ -68,9 +80,20 @@ use App\Controllers\AdminController;
         </div>
         <div class="formulario__fila">
           <div class="campo">
-            <label class="campo__etiqueta" for="direccion">Dirección *</label>
+            <label class="campo__etiqueta" for="distrito_id">Distrito *</label>
+            <select class="campo__control" id="distrito_id" name="distrito_id" required data-distritos-de="provincia">
+              <option value="">Seleccione…</option>
+              <?php foreach ($distritos as $di): ?>
+                <option value="<?= (int) $di['id'] ?>" data-provincia="<?= e($di['provincia']) ?>"<?= marcado((int) ($datos['distrito_id'] ?? 0) === $di['id'], 'selected') ?>><?= e($di['canton'] . ' · ' . $di['nombre']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="campo">
+            <label class="campo__etiqueta" for="direccion">Dirección exacta (señas) *</label>
             <input class="campo__control" id="direccion" name="direccion" required maxlength="250" value="<?= e($datos['direccion']) ?>">
           </div>
+        </div>
+        <div class="formulario__fila">
           <div class="campo">
             <label class="campo__etiqueta" for="telefono">Teléfono</label>
             <input class="campo__control" id="telefono" name="telefono" type="tel" maxlength="20" value="<?= e($datos['telefono']) ?>">

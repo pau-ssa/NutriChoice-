@@ -16,7 +16,9 @@ final class Establecimiento
         $this->db = Database::obtener();
     }
 
+    /** El orden coincide con los id de la tabla provincias (1 = San José ... 7 = Limón). */
     public const PROVINCIAS = ['San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón'];
+    public const SEGURIDAD = ['cocina_separada', 'opciones_adaptadas'];
 
     private static function normalizar(array $f): array
     {
@@ -24,14 +26,33 @@ final class Establecimiento
         $f['opciones'] = $f['opciones'] === '' ? [] : explode("\n", $f['opciones']);
         $f['info_nutricional'] = (bool) $f['info_nutricional'];
         $f['publicado'] = (bool) $f['publicado'];
+        $f['distrito_id'] = (int) $f['distrito_id'];
+        $f['provincia'] = (string) $f['provincia'];
+        $f['direccion'] = (string) $f['direccion'];
+        // Nivel de seguridad por restricción ("gluten:cocina_separada") y el nivel que se muestra en la ficha.
+        $f['niveles'] = [];
+        foreach (lista_csv($f['seguridad']) as $par) {
+            [$clave, $nivel] = array_pad(explode(':', $par, 2), 2, '');
+            if ($nivel !== '') $f['niveles'][$clave] = $nivel;
+        }
+        $f['seguridad'] = in_array('cocina_separada', $f['niveles'], true) ? 'cocina_separada'
+            : ($f['niveles'] ? 'opciones_adaptadas' : '');
+        $f['ubicacion'] = implode(', ', array_filter([$f['distrito'] ?? '', $f['canton'] ?? '', $f['provincia']]));
         return $f;
+    }
+
+    /** Id de la provincia a partir de su nombre (0 = todas). */
+    public static function idProvincia(string $nombre): int
+    {
+        $i = array_search($nombre, self::PROVINCIAS, true);
+        return $i === false ? 0 : $i + 1;
     }
 
     /** Parámetros de sp_establecimiento_consultar: id, tipo, texto, provincia, tipo_comida, seguridad, info, requeridas. */
     private function consultar(int $id, string $tipo, array $f = []): array
     {
         return array_map([self::class, 'normalizar'], Procedimientos::filas($this->db, 'sp_establecimiento_consultar', [
-            $id, $tipo, $f['q'] ?? '', $f['provincia'] ?? '', $f['tipo_comida'] ?? '', $f['seguridad'] ?? '',
+            $id, $tipo, $f['q'] ?? '', self::idProvincia($f['provincia'] ?? ''), $f['tipo_comida'] ?? '', $f['seguridad'] ?? '',
             !empty($f['info_nutricional']) ? 1 : 0, implode(',', $f['restricciones'] ?? []),
         ]));
     }
@@ -61,6 +82,30 @@ final class Establecimiento
         return $tipos;
     }
 
+    /** Distritos con su cantón y provincia, para el selector de ubicación. */
+    public function distritos(): array
+    {
+        $cantones = array_column(Procedimientos::filas($this->db, 'sp_catalogo_consultar', ['cantones', 0]), null, 'id');
+        $lista = [];
+        foreach (Procedimientos::filas($this->db, 'sp_catalogo_consultar', ['distritos', 0]) as $d) {
+            $canton = $cantones[$d['canton_id']] ?? null;
+            if (!$canton) continue;
+            $lista[] = ['id' => (int) $d['id'], 'nombre' => $d['nombre'], 'canton' => $canton['nombre'],
+                'provincia' => self::PROVINCIAS[(int) $canton['provincia_id'] - 1] ?? ''];
+        }
+        usort($lista, fn($a, $b) => [$a['provincia'], $a['canton'], $a['nombre']] <=> [$b['provincia'], $b['canton'], $b['nombre']]);
+        return $lista;
+    }
+
+    /** Distrito válido de la provincia indicada (0 si no corresponde). */
+    public function distritoDe(int $distritoId, string $provincia): int
+    {
+        foreach ($this->distritos() as $d) {
+            if ($d['id'] === $distritoId && $d['provincia'] === $provincia) return $distritoId;
+        }
+        return 0;
+    }
+
     public function obtener(int $id): ?array
     {
         return $this->consultar($id, '')[0] ?? null;
@@ -69,10 +114,15 @@ final class Establecimiento
     /** $publicado = false guarda una propuesta de la comunidad, oculta hasta su aprobación. */
     public function guardar(int $id, array $d, bool $publicado = true): int
     {
+        // Cada restricción atendida lleva su nivel de seguridad: el propio si ya lo tenía, o el general del formulario.
+        $restricciones = array_map(function (string $clave) use ($d) {
+            $nivel = $d['niveles'][$clave] ?? ($d['seguridad'] ?? '');
+            return $nivel !== '' ? $clave . ':' . $nivel : $clave;
+        }, $d['tipo'] === 'restaurante' ? ($d['restricciones'] ?? []) : []);
         return Procedimientos::id($this->db, 'sp_establecimiento_guardar', [
-            $id, $d['nombre'], $d['tipo'], $d['provincia'], $d['direccion'], $d['telefono'] ?? '',
-            $d['tipo_comida'] ?? '', $d['seguridad'] ?? '', !empty($d['info_nutricional']) ? 1 : 0,
-            $d['horario'] ?? '', $d['descripcion'] ?? '', implode(',', $d['restricciones'] ?? []),
+            $id, $d['nombre'], $d['tipo'], (int) $d['distrito_id'], $d['direccion'], $d['telefono'] ?? '',
+            $d['tipo_comida'] ?? '', !empty($d['info_nutricional']) ? 1 : 0,
+            $d['horario'] ?? '', $d['descripcion'] ?? '', implode(',', $restricciones),
             implode("\n", $d['opciones'] ?? []), $publicado ? 1 : 0,
         ]);
     }

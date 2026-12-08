@@ -65,15 +65,35 @@ final class Receta
             Procedimientos::conjuntos($this->db, 'sp_receta_consultar', self::parametros($id, self::SIN_FILTROS)) + [[], [], [], []];
         if (!$receta) return null;
         $r = self::normalizar($receta[0]);
-        $r['lista'] = [];        // para mostrar: nombre, cantidad y restricciones que incumple
-        $r['ingredientes'] = []; // para editar: id del catálogo y cantidad
+        // lista: para mostrar (nombre, cantidad con unidad y restricciones que incumple).
+        // ingredientes: para editar (id del catálogo, cantidad y unidad por separado).
+        $r['lista'] = [];
+        $r['ingredientes'] = [];
         foreach ($ingredientes as $ing) {
-            $r['lista'][] = ['nombre' => $ing['nombre'], 'cantidad' => $ing['cantidad'], 'contiene' => lista_csv($ing['contiene'])];
-            $r['ingredientes'][] = ['ingrediente_id' => (int) $ing['ingrediente_id'], 'cantidad' => $ing['cantidad']];
+            $r['lista'][] = ['nombre' => $ing['nombre'], 'cantidad' => self::cantidadTexto($ing['cantidad'], $ing['unidad']),
+                'contiene' => lista_csv($ing['contiene'])];
+            $r['ingredientes'][] = ['ingrediente_id' => (int) $ing['ingrediente_id'],
+                'cantidad' => $ing['cantidad'] === null ? '' : self::numero($ing['cantidad']), 'unidad' => $ing['unidad'] ?? ''];
         }
         $r['pasos'] = array_column($pasos, 'texto');
         $r['sustituciones'] = $sustituciones;
         return $r;
+    }
+
+    /** Unidades de medida del catálogo (tabla unidades). */
+    public const UNIDADES = ['g', 'kg', 'ml', 'l', 'taza', 'cucharada', 'cucharadita', 'unidad', 'pizca', 'al gusto'];
+
+    /** 2.50 → "2,5"; 0.75 → "0,75". */
+    private static function numero(string|float $valor): string
+    {
+        return str_replace('.', ',', rtrim(rtrim(number_format((float) $valor, 2, '.', ''), '0'), '.'));
+    }
+
+    /** Cantidad legible: "2 taza", "400 g", "al gusto". */
+    public static function cantidadTexto(?string $cantidad, ?string $unidad): string
+    {
+        if ($cantidad === null) return $unidad ?: 'al gusto';
+        return trim(self::numero($cantidad) . ' ' . ($unidad === 'al gusto' ? '' : (string) $unidad));
     }
 
     /** Une valores en una línea separada por tabuladores (sin saltos ni tabuladores internos). */
@@ -85,9 +105,13 @@ final class Receta
     /** $publicado = false guarda una propuesta de la comunidad, oculta hasta su aprobación. */
     public function guardar(int $id, array $d, bool $publicado = true): int
     {
-        $ingredientes = implode("\n", array_map(fn($l) => self::linea([(int) $l['ingrediente_id'], $l['cantidad']]), $d['ingredientes']));
+        $ingredientes = implode("\n", array_map(fn($l) => self::linea([(int) $l['ingrediente_id'],
+            str_replace(',', '.', (string) $l['cantidad']), $l['unidad'] ?? '']), $d['ingredientes']));
         $pasos = implode("\n", array_map(fn($p) => self::linea([$p]), $d['pasos']));
-        $sustituciones = implode("\n", array_map(fn($s) => self::linea([$s['original'], $s['sustituto'], $s['motivo'] ?? '']), $d['sustituciones']));
+        // Las sustituciones apuntan al catálogo general: se busca cada par original → sustituto y, si no existe, se agrega.
+        $catalogo = new Ingrediente();
+        $sustituciones = implode("\n", array_map(fn($s) => self::linea([
+            $catalogo->idSustitucion($s['original'], $s['sustituto']), $s['motivo'] ?? '']), $d['sustituciones']));
         return Procedimientos::id($this->db, 'sp_receta_guardar', [
             $id, $d['titulo'], (int) $d['categoria_id'], $d['descripcion'], (int) $d['tiempo_min'], (int) $d['porciones'],
             $d['dificultad'], (string) $d['calorias'], (string) $d['carbohidratos'], (string) $d['azucares'],

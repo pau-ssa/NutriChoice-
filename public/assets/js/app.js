@@ -1,345 +1,479 @@
-'use strict';
+$(document).ready(function () {
 
-document.addEventListener('DOMContentLoaded', () => {
-    menuMovil();
-    alertasCerrables();
-    confirmaciones();
-    validacionFormularios();
-    contadoresCaracteres();
-    verClave();
-    camposPorCondicion();
-    chips();
-    filasIngredientes();
-    calculadoraNutricional();
-    nutricionPorPorcion();
-    rangosSincronizados();
-    filtroInstantaneo();
-    panelFiltrosMovil();
-    autoEnviar();
-    modales();
-    imprimir();
-});
+    // ================================================================
+    // FUNCIONES AUXILIARES
+    // ================================================================
+    // Formatea números con coma decimal (es-CR) y un decimal como máximo.
+    function formato(numero) {
+        return (Math.round(numero * 10) / 10).toLocaleString("es-CR", { maximumFractionDigits: 1 });
+    }
 
-/** Selecciona todos los elementos que coinciden. */
-const $$ = (selector, raiz = document) => Array.from(raiz.querySelectorAll(selector));
+    // Quita tildes y pasa a minúsculas para comparar textos sin importar cómo se escriban.
+    function normalizar(texto) {
+        return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    }
 
-/** Formatea números con coma decimal (es-CR). */
-const formato = (n) => (Math.round(n * 10) / 10).toLocaleString('es-CR', { maximumFractionDigits: 1 });
+    // ================================================================
+    // 1. MENÚ DEL NAVBAR EN PANTALLAS PEQUEÑAS
+    // ================================================================
+    $("[data-nav-toggle]").on("click", function () {
+        const boton = $(this);
+        // aria-controls indica el id del menú que abre este botón.
+        const menu = $("#" + boton.attr("aria-controls"));
+        const abierto = boton.attr("aria-expanded") === "true";
 
-/* 1) Menú del navbar en pantallas pequeñas -------------------------------- */
-function menuMovil() {
-    const boton = document.querySelector('[data-nav-toggle]');
-    const menu = boton && document.getElementById(boton.getAttribute('aria-controls'));
-    if (!boton || !menu) return;
-    boton.addEventListener('click', () => {
-        const abierto = boton.getAttribute('aria-expanded') === 'true';
-        boton.setAttribute('aria-expanded', String(!abierto));
-        boton.setAttribute('aria-label', abierto ? 'Abrir menú' : 'Cerrar menú');
-        menu.classList.toggle('navbar__menu--abierto', !abierto);
+        boton.attr("aria-expanded", String(!abierto));
+        boton.attr("aria-label", abierto ? "Abrir menú" : "Cerrar menú");
+        // toggleClass con un segundo parámetro agrega (true) o quita (false) la clase.
+        menu.toggleClass("navbar__menu--abierto", !abierto);
     });
-}
 
-/* 2) Mensajes que se pueden cerrar --------------------------------------- */
-function alertasCerrables() {
-    $$('[data-cerrable]').forEach((alerta) => {
-        const boton = document.createElement('button');
-        boton.type = 'button';
-        boton.className = 'alerta__cerrar';
-        boton.setAttribute('aria-label', 'Cerrar mensaje');
-        boton.textContent = '×';
-        boton.addEventListener('click', () => alerta.remove());
+    // ================================================================
+    // 2. MENSAJES QUE SE PUEDEN CERRAR
+    // ================================================================
+    $("[data-cerrable]").each(function () {
+        const alerta = $(this);
+
+        // Se crea el botón de cerrar y se coloca al inicio de la alerta.
+        const boton = $("<button></button>")
+            .attr({ type: "button", "aria-label": "Cerrar mensaje" })
+            .addClass("alerta__cerrar")
+            .text("×");
+
+        boton.on("click", function () {
+            // fadeOut oculta la alerta poco a poco y después se elimina del documento.
+            alerta.fadeOut(200, function () {
+                $(this).remove();
+            });
+        });
+
         alerta.prepend(boton);
     });
-}
 
-/* 3) Confirmación antes de acciones destructivas ------------------------- */
-function confirmaciones() {
-    $$('form[data-confirmar]').forEach((form) => {
-        form.addEventListener('submit', (e) => {
-            if (!window.confirm(form.dataset.confirmar)) e.preventDefault();
-        });
+    // ================================================================
+    // 3. CONFIRMACIÓN ANTES DE ACCIONES DESTRUCTIVAS
+    // ================================================================
+    $("form[data-confirmar]").on("submit", function (evento) {
+        // Si la persona cancela, preventDefault() detiene el envío del formulario.
+        if (!window.confirm($(this).attr("data-confirmar"))) {
+            evento.preventDefault();
+        }
     });
-}
 
-/* 4) Validación en el cliente con mensajes en español -------------------- */
-function mensajeDe(campo) {
-    const v = campo.validity;
-    const etiqueta = campo.labels && campo.labels[0] ? campo.labels[0].textContent.replace('*', '').trim() : 'Este campo';
-    if (v.valueMissing) return campo.type === 'radio' ? 'Seleccione una opción.' : `«${etiqueta}» es obligatorio.`;
-    if (v.typeMismatch && campo.type === 'email') return 'Escriba un correo válido, p. ej. nombre@correo.com.';
-    if (v.tooShort) return `Escriba al menos ${campo.minLength} caracteres.`;
-    if (v.tooLong) return `Use como máximo ${campo.maxLength} caracteres.`;
-    if (v.rangeUnderflow) return `El valor mínimo es ${campo.min}.`;
-    if (v.rangeOverflow) return `El valor máximo es ${campo.max}.`;
-    if (v.stepMismatch) return 'Revise los decimales del valor.';
-    if (v.badInput) return 'Escriba un número válido.';
-    if (v.patternMismatch) {
-        if (campo.type === 'password') return 'Use al menos 8 caracteres, con letras y números.';
-        if (campo.type === 'tel') return 'Use solo números, espacios, + y guiones (mínimo 8).';
-        return 'El formato no es válido.';
-    }
-    return campo.validationMessage;
-}
+    // ================================================================
+    // 4. VALIDACIÓN EN EL CLIENTE CON MENSAJES EN ESPAÑOL
+    // ================================================================
+    // Devuelve el mensaje de error según la regla HTML que no se cumple.
+    function mensajeDe(campo) {
+        const v = campo.validity;
+        const etiqueta = campo.labels && campo.labels[0]
+            ? $(campo.labels[0]).text().replace("*", "").trim()
+            : "Este campo";
 
-function reglasExtra(campo) {
-    campo.setCustomValidity('');
-    if (campo.dataset.igualA) {
-        const otro = document.getElementById(campo.dataset.igualA);
-        if (otro && campo.value !== otro.value) campo.setCustomValidity('Las contraseñas no coinciden.');
+        if (v.valueMissing) return campo.type === "radio" ? "Seleccione una opción." : "«" + etiqueta + "» es obligatorio.";
+        if (v.typeMismatch && campo.type === "email") return "Escriba un correo válido, p. ej. nombre@correo.com.";
+        if (v.tooShort) return "Escriba al menos " + campo.minLength + " caracteres.";
+        if (v.tooLong) return "Use como máximo " + campo.maxLength + " caracteres.";
+        if (v.rangeUnderflow) return "El valor mínimo es " + campo.min + ".";
+        if (v.rangeOverflow) return "El valor máximo es " + campo.max + ".";
+        if (v.stepMismatch) return "Revise los decimales del valor.";
+        if (v.badInput) return "Escriba un número válido.";
+        if (v.patternMismatch) {
+            if (campo.type === "password") return "Use al menos 8 caracteres, con letras y números.";
+            if (campo.type === "tel") return "Use solo números, espacios, + y guiones (mínimo 8).";
+            return "El formato no es válido.";
+        }
+        return campo.validationMessage;
     }
-    if (campo.dataset.maxDe) {
-        const ref = document.getElementById(campo.dataset.maxDe);
-        if (ref && campo.value !== '' && ref.value !== '' && Number(campo.value) > Number(ref.value)) {
-            campo.setCustomValidity('Los azúcares no pueden superar los carbohidratos.');
+
+    // Reglas que HTML no tiene: confirmar contraseña y azúcares menores que carbohidratos.
+    function reglasExtra(campo) {
+        const $campo = $(campo);
+        campo.setCustomValidity("");
+
+        if ($campo.attr("data-igual-a")) {
+            const otro = $("#" + $campo.attr("data-igual-a"));
+            if (otro.length && $campo.val() !== otro.val()) {
+                campo.setCustomValidity("Las contraseñas no coinciden.");
+            }
+        }
+
+        if ($campo.attr("data-max-de")) {
+            const referencia = $("#" + $campo.attr("data-max-de"));
+            if (referencia.length && $campo.val() !== "" && referencia.val() !== ""
+                && Number($campo.val()) > Number(referencia.val())) {
+                campo.setCustomValidity("Los azúcares no pueden superar los carbohidratos.");
+            }
         }
     }
-}
 
-function mostrarError(campo, mensaje) {
-    const contenedor = campo.closest('.campo') || campo.parentElement;
-    let nodo = contenedor.querySelector(':scope > .campo__error');
-    if (!mensaje) {
-        campo.classList.remove('campo__control--error');
-        campo.removeAttribute('aria-invalid');
-        if (nodo) nodo.remove();
-        return;
-    }
-    if (!nodo) {
-        nodo = document.createElement('span');
-        nodo.className = 'campo__error';
-        nodo.id = (campo.id || campo.name.replace(/\W/g, '')) + '-error';
-        contenedor.appendChild(nodo);
-    }
-    nodo.textContent = mensaje;
-    campo.classList.add('campo__control--error');
-    campo.setAttribute('aria-invalid', 'true');
-    campo.setAttribute('aria-describedby', nodo.id);
-}
+    // Muestra el mensaje debajo del campo o lo quita si el campo ya es válido.
+    function mostrarError(campo, mensaje) {
+        const $campo = $(campo);
+        let contenedor = $campo.closest(".campo");
+        if (!contenedor.length) contenedor = $campo.parent();
+        let nodo = contenedor.children(".campo__error");
 
-function validacionFormularios() {
-    $$('form[data-validar]').forEach((form) => {
-        form.setAttribute('novalidate', '');
-        const revisar = (campo) => {
-            reglasExtra(campo);
-            mostrarError(campo, campo.checkValidity() ? '' : mensajeDe(campo));
-            return campo.validity.valid;
-        };
-        form.addEventListener('submit', (e) => {
-            const invalidos = $$('input, select, textarea', form).filter((c) => c.willValidate && !revisar(c));
+        if (!mensaje) {
+            $campo.removeClass("campo__control--error").removeAttr("aria-invalid");
+            nodo.remove();
+            return;
+        }
+
+        if (!nodo.length) {
+            nodo = $("<span></span>")
+                .addClass("campo__error")
+                .attr("id", (campo.id || campo.name.replace(/\W/g, "")) + "-error");
+            contenedor.append(nodo);
+        }
+
+        // .text() trata el mensaje como texto, no como código HTML.
+        nodo.text(mensaje);
+        $campo.addClass("campo__control--error").attr({
+            "aria-invalid": "true",
+            "aria-describedby": nodo.attr("id")
+        });
+    }
+
+    // Revisa un campo y devuelve true si es válido.
+    function revisar(campo) {
+        reglasExtra(campo);
+        mostrarError(campo, campo.checkValidity() ? "" : mensajeDe(campo));
+        return campo.validity.valid;
+    }
+
+    $("form[data-validar]").each(function () {
+        const form = $(this);
+        // Se desactivan las burbujas del navegador para usar los mensajes propios.
+        form.attr("novalidate", "");
+
+        form.on("submit", function (evento) {
+            const invalidos = form.find("input, select, textarea").filter(function () {
+                return this.willValidate && !revisar(this);
+            });
+
             if (invalidos.length) {
-                e.preventDefault();
-                invalidos[0].focus();
+                evento.preventDefault();
+                invalidos.first().trigger("focus");
             }
         });
-        form.addEventListener('input', (e) => {
-            if (e.target.classList.contains('campo__control--error')) revisar(e.target);
+
+        // Mientras se escribe, solo se vuelve a revisar el campo que ya tenía error.
+        form.on("input", ".campo__control--error", function () {
+            revisar(this);
         });
-        form.addEventListener('focusout', (e) => {
-            if (e.target.matches('.campo__control') && e.target.value !== '') revisar(e.target);
+
+        // Al salir de un campo con contenido, se revisa.
+        form.on("focusout", ".campo__control", function () {
+            if ($(this).val() !== "") revisar(this);
         });
     });
-}
 
-/* 5) Contador de caracteres en textareas --------------------------------- */
-function contadoresCaracteres() {
-    $$('textarea[data-contador][maxlength]').forEach((area) => {
-        const salida = document.createElement('span');
-        salida.className = 'campo__ayuda';
-        salida.setAttribute('aria-live', 'polite');
-        area.insertAdjacentElement('afterend', salida);
-        const actualizar = () => { salida.textContent = `${area.value.length} / ${area.maxLength}`; };
-        area.addEventListener('input', actualizar);
+    // ================================================================
+    // 5. CONTADOR DE CARACTERES EN TEXTAREAS
+    // ================================================================
+    $("textarea[data-contador][maxlength]").each(function () {
+        const area = $(this);
+        const salida = $("<span></span>").addClass("campo__ayuda").attr("aria-live", "polite");
+
+        // after() inserta el contador justo debajo del textarea.
+        area.after(salida);
+
+        function actualizar() {
+            salida.text(area.val().length + " / " + area.attr("maxlength"));
+        }
+
+        area.on("input", actualizar);
         actualizar();
     });
-}
 
-/* 6) Mostrar u ocultar la contraseña ------------------------------------- */
-function verClave() {
-    $$('[data-ver-clave]').forEach((casilla) => {
-        const campo = document.getElementById(casilla.dataset.verClave);
-        casilla.addEventListener('change', () => { campo.type = casilla.checked ? 'text' : 'password'; });
+    // ================================================================
+    // 6. MOSTRAR U OCULTAR LA CONTRASEÑA
+    // ================================================================
+    $("[data-ver-clave]").on("change", function () {
+        const campo = $("#" + $(this).attr("data-ver-clave"));
+        // prop() cambia la propiedad type del campo: text muestra la clave, password la oculta.
+        campo.prop("type", this.checked ? "text" : "password");
     });
-}
 
-/* 7) Registro: secciones según el tipo de condición ---------------------- */
-function camposPorCondicion() {
-    const radios = $$('input[data-condicion]');
-    if (!radios.length) return;
-    const bloques = $$('[data-mostrar-si]');
-    const aplicar = () => {
-        const elegido = (radios.find((r) => r.checked) || {}).value || '';
-        bloques.forEach((b) => {
-            const visible = b.dataset.mostrarSi.split(' ').includes(elegido);
-            b.hidden = !visible;
-            $$('input', b).forEach((i) => { i.disabled = !visible; });
-        });
-    };
-    radios.forEach((r) => r.addEventListener('change', aplicar));
-    aplicar();
-}
+    // ================================================================
+    // 7. REGISTRO: SECCIONES SEGÚN EL TIPO DE CONDICIÓN
+    // ================================================================
+    const radiosCondicion = $("input[data-condicion]");
 
-/* 8) Chips: marca visualmente la casilla seleccionada -------------------- */
-function chips() {
-    $$('label.chip input[type="checkbox"]').forEach((casilla) => {
-        casilla.addEventListener('change', () => casilla.closest('.chip').classList.toggle('chip--activo', casilla.checked));
-    });
-}
+    if (radiosCondicion.length) {
+        const aplicarCondicion = function () {
+            const elegido = radiosCondicion.filter(":checked").val() || "";
 
-/* 9) Recetas: agregar y quitar filas de ingredientes --------------------- */
-function filasIngredientes() {
-    const contenedor = document.querySelector('[data-filas]');
-    const agregar = document.querySelector('[data-agregar-fila]');
-    if (!contenedor || !agregar) return;
-    agregar.addEventListener('click', () => {
-        const nueva = contenedor.querySelector('[data-fila]').cloneNode(true);
-        nueva.querySelector('select').value = '0';
-        nueva.querySelector('input').value = '';
-        contenedor.appendChild(nueva);
-        nueva.querySelector('select').focus();
-    });
-    contenedor.addEventListener('click', (e) => {
-        const boton = e.target.closest('[data-quitar-fila]');
-        if (!boton) return;
-        const filas = $$('[data-fila]', contenedor);
-        if (filas.length === 1) {
-            filas[0].querySelector('select').value = '0';
-            filas[0].querySelector('input').value = '';
-        } else {
-            boton.closest('[data-fila]').remove();
-        }
-    });
-}
+            $("[data-mostrar-si]").each(function () {
+                const bloque = $(this);
+                const visible = bloque.attr("data-mostrar-si").split(" ").includes(elegido);
 
-/* 10) Producto: recalcular nutrientes para otra cantidad ----------------- */
-function calculadoraNutricional() {
-    $$('[data-calculadora]').forEach((caja) => {
-        const porcion = Number(caja.dataset.porcion);
-        const entrada = caja.querySelector('[data-cantidad]');
-        const celdas = $$('[data-valor]', caja);
-        entrada.addEventListener('input', () => {
-            const cantidad = Number(entrada.value);
-            if (!cantidad || cantidad < 0 || !porcion) return;
-            celdas.forEach((c) => {
-                c.textContent = `${formato(Number(c.dataset.valor) * cantidad / porcion)} ${c.dataset.unidad}`;
+                // toggle() muestra u oculta el bloque, igual que show() y hide().
+                bloque.toggle(visible);
+                // Los campos ocultos se deshabilitan para que no se envíen ni se validen.
+                bloque.find("input").prop("disabled", !visible);
             });
-        });
-    });
-}
-
-/* 11) Receta: vista previa de nutrientes por porción --------------------- */
-function nutricionPorPorcion() {
-    const salida = document.querySelector('[data-por-porcion]');
-    if (!salida) return;
-    const form = salida.closest('form');
-    const calcular = () => {
-        const porciones = Number(form.querySelector('#porciones').value);
-        const carbos = Number(form.querySelector('#carbohidratos').value);
-        const azucar = Number(form.querySelector('#azucares').value);
-        salida.textContent = porciones > 0 && (carbos || azucar)
-            ? `Vista previa: ${formato(carbos / porciones)} g de carbohidratos y ${formato(azucar / porciones)} g de azúcares por porción.`
-            : '';
-    };
-    form.addEventListener('input', calcular);
-    calcular();
-}
-
-/* 12) Perfil nutricional: barra deslizante sincronizada con el número ---- */
-function rangosSincronizados() {
-    $$('input[type="range"][data-sincroniza]').forEach((barra) => {
-        const numero = document.getElementById(barra.dataset.sincroniza);
-        barra.addEventListener('input', () => { numero.value = barra.value; });
-        numero.addEventListener('input', () => { if (numero.value !== '') barra.value = numero.value; });
-    });
-}
-
-/* 13) Filtro instantáneo de filas o bloques ------------------------------ */
-function filtroInstantaneo() {
-    $$('[data-filtrar]').forEach((entrada) => {
-        const destino = document.getElementById(entrada.dataset.filtrar);
-        if (!destino) return;
-        const elementos = $$('[data-filtrable]', destino);
-        const aviso = destino.querySelector('#sin-coincidencias');
-        const contador = document.getElementById(entrada.dataset.contador);
-        const limpiar = document.getElementById(entrada.dataset.limpiar);
-        const normalizar = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const actualizar = () => {
-            const q = normalizar(entrada.value.trim());
-            let visibles = 0;
-            elementos.forEach((el) => {
-                el.hidden = q !== '' && !normalizar(el.textContent).includes(q);
-                if (!el.hidden) visibles++;
-            });
-            if (aviso) aviso.hidden = q === '' || elementos.length === 0 || visibles > 0;
-            if (contador) contador.textContent = `Mostrando ${visibles} de ${elementos.length} sustituciones.`;
-            if (limpiar) limpiar.disabled = entrada.value === '';
         };
-        entrada.addEventListener('input', actualizar);
-        if (limpiar) {
-            limpiar.addEventListener('click', () => {
-                entrada.value = '';
-                actualizar();
-                entrada.focus();
+
+        radiosCondicion.on("change", aplicarCondicion);
+        aplicarCondicion();
+    }
+
+    // ================================================================
+    // 8. CHIPS: MARCA VISUALMENTE LA CASILLA SELECCIONADA
+    // ================================================================
+    $('label.chip input[type="checkbox"]').on("change", function () {
+        $(this).closest(".chip").toggleClass("chip--activo", this.checked);
+    });
+
+    // ================================================================
+    // 9. RECETAS: AGREGAR Y QUITAR FILAS DE INGREDIENTES
+    // ================================================================
+    const contenedorFilas = $("[data-filas]").first();
+    const botonAgregarFila = $("[data-agregar-fila]").first();
+
+    if (contenedorFilas.length && botonAgregarFila.length) {
+        botonAgregarFila.on("click", function () {
+            // clone() copia la primera fila; después se limpian sus valores.
+            // selectedIndex = 0 deja cada lista en su primera opción (ingrediente y unidad).
+            const nueva = contenedorFilas.find("[data-fila]").first().clone();
+            nueva.find("select").prop("selectedIndex", 0);
+            nueva.find("input").val("");
+
+            contenedorFilas.append(nueva);
+            nueva.find("select").first().trigger("focus");
+        });
+
+        // Evento delegado: también funciona con las filas que se agregan después.
+        contenedorFilas.on("click", "[data-quitar-fila]", function () {
+            const filas = contenedorFilas.find("[data-fila]");
+
+            if (filas.length === 1) {
+                filas.find("select").prop("selectedIndex", 0);
+                filas.find("input").val("");
+            } else {
+                $(this).closest("[data-fila]").remove();
+            }
+        });
+    }
+
+    // ================================================================
+    // 10. PRODUCTO: RECALCULAR NUTRIENTES PARA OTRA CANTIDAD
+    // ================================================================
+    $("[data-calculadora]").each(function () {
+        const caja = $(this);
+        const porcion = Number(caja.attr("data-porcion"));
+        const celdas = caja.find("[data-valor]");
+
+        caja.find("[data-cantidad]").on("input", function () {
+            const cantidad = Number($(this).val());
+            if (!cantidad || cantidad < 0 || !porcion) return;
+
+            celdas.each(function () {
+                const celda = $(this);
+                const valor = Number(celda.attr("data-valor")) * cantidad / porcion;
+                celda.text(formato(valor) + " " + celda.attr("data-unidad"));
             });
+        });
+    });
+
+    // ================================================================
+    // 11. RECETA: VISTA PREVIA DE NUTRIENTES POR PORCIÓN
+    // ================================================================
+    const salidaPorcion = $("[data-por-porcion]").first();
+
+    if (salidaPorcion.length) {
+        const formReceta = salidaPorcion.closest("form");
+
+        const calcularPorcion = function () {
+            const porciones = Number(formReceta.find("#porciones").val());
+            const carbos = Number(formReceta.find("#carbohidratos").val());
+            const azucar = Number(formReceta.find("#azucares").val());
+
+            if (porciones > 0 && (carbos || azucar)) {
+                salidaPorcion.text("Vista previa: " + formato(carbos / porciones) + " g de carbohidratos y "
+                    + formato(azucar / porciones) + " g de azúcares por porción.");
+            } else {
+                salidaPorcion.text("");
+            }
+        };
+
+        formReceta.on("input", calcularPorcion);
+        calcularPorcion();
+    }
+
+    // ================================================================
+    // 12. PERFIL NUTRICIONAL: BARRA DESLIZANTE SINCRONIZADA CON EL NÚMERO
+    // ================================================================
+    $('input[type="range"][data-sincroniza]').each(function () {
+        const barra = $(this);
+        const numero = $("#" + barra.attr("data-sincroniza"));
+
+        barra.on("input", function () {
+            numero.val(barra.val());
+        });
+
+        numero.on("input", function () {
+            if (numero.val() !== "") barra.val(numero.val());
+        });
+    });
+
+    // ================================================================
+    // 13. FILTRO INSTANTÁNEO DE FILAS O BLOQUES
+    // ================================================================
+    $("[data-filtrar]").each(function () {
+        const entrada = $(this);
+        const destino = $("#" + entrada.attr("data-filtrar"));
+        if (!destino.length) return;
+
+        const elementos = destino.find("[data-filtrable]");
+        const aviso = destino.find("#sin-coincidencias");
+        const contador = $("#" + entrada.attr("data-contador"));
+        const limpiar = $("#" + entrada.attr("data-limpiar"));
+
+        function actualizar() {
+            const busqueda = normalizar(entrada.val().trim());
+            let visibles = 0;
+
+            elementos.each(function () {
+                const oculto = busqueda !== "" && !normalizar($(this).text()).includes(busqueda);
+                $(this).toggle(!oculto);
+                if (!oculto) visibles++;
+            });
+
+            aviso.toggle(busqueda !== "" && elementos.length > 0 && visibles === 0);
+            contador.text("Mostrando " + visibles + " de " + elementos.length + " sustituciones.");
+            limpiar.prop("disabled", entrada.val() === "");
         }
+
+        entrada.on("input", actualizar);
+
+        limpiar.on("click", function () {
+            entrada.val("");
+            actualizar();
+            entrada.trigger("focus");
+        });
+
         actualizar();
     });
-}
 
-/* 14) Panel de filtros colapsable en móviles ----------------------------- */
-function panelFiltrosMovil() {
-    $$('[data-alternar]').forEach((boton) => {
-        const panel = document.getElementById(boton.dataset.alternar);
-        if (!panel) return;
-        const movil = window.matchMedia('(max-width: 900px)');
-        const aplicar = () => panel.classList.toggle('filtros--colapsado', movil.matches && boton.getAttribute('aria-expanded') !== 'true');
-        boton.addEventListener('click', () => {
-            const abierto = boton.getAttribute('aria-expanded') === 'true';
-            boton.setAttribute('aria-expanded', String(!abierto));
-            boton.textContent = abierto ? 'Mostrar filtros' : 'Ocultar filtros';
+    // ================================================================
+    // 14. PANEL DE FILTROS COLAPSABLE EN MÓVILES
+    // ================================================================
+    $("[data-alternar]").each(function () {
+        const boton = $(this);
+        const panel = $("#" + boton.attr("data-alternar"));
+        if (!panel.length) return;
+
+        // matchMedia indica si la pantalla mide 900 px o menos.
+        const movil = window.matchMedia("(max-width: 900px)");
+
+        function aplicar() {
+            panel.toggleClass("filtros--colapsado", movil.matches && boton.attr("aria-expanded") !== "true");
+        }
+
+        boton.on("click", function () {
+            const abierto = boton.attr("aria-expanded") === "true";
+            boton.attr("aria-expanded", String(!abierto));
+            boton.text(abierto ? "Mostrar filtros" : "Ocultar filtros");
             aplicar();
         });
-        movil.addEventListener('change', aplicar);
+
+        movil.addEventListener("change", aplicar);
         aplicar();
     });
-}
 
-/* 15) Enviar el formulario al cambiar el orden --------------------------- */
-function autoEnviar() {
-    $$('select[data-autoenviar]').forEach((s) => s.addEventListener('change', () => s.form.submit()));
-}
+    // ================================================================
+    // 15. ENVIAR EL FORMULARIO AL CAMBIAR EL ORDEN
+    // ================================================================
+    $("select[data-autoenviar]").on("change", function () {
+        // this.form es el formulario que contiene el select.
+        this.form.submit();
+    });
 
-/* 16) Modal (moderación: rechazar aporte con motivo) --------------------- */
-function modales() {
-    let anterior = null;
-    const cerrar = (modal) => {
-        modal.classList.remove('modal--abierto');
-        if (anterior) anterior.focus();
-    };
-    $$('[data-abrir-modal]').forEach((boton) => {
-        boton.addEventListener('click', () => {
-            const modal = document.getElementById(boton.dataset.abrirModal);
-            if (!modal) return;
-            anterior = boton;
-            const id = modal.querySelector('[data-modal-id]');
-            const titulo = modal.querySelector('[data-modal-titulo]');
-            if (id) id.value = boton.dataset.aporte || '';
-            if (titulo) titulo.textContent = boton.dataset.titulo || '';
-            modal.classList.add('modal--abierto');
-            const primero = modal.querySelector('textarea, input:not([type="hidden"]), button');
-            if (primero) primero.focus();
-        });
-    });
-    $$('.modal').forEach((modal) => {
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal || e.target.closest('[data-cerrar-modal]')) cerrar(modal);
-        });
-    });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') $$('.modal--abierto').forEach(cerrar);
-    });
-}
+    // ================================================================
+    // 16. MODAL (MODERACIÓN: RECHAZAR APORTE CON MOTIVO)
+    // ================================================================
+    let botonAnterior = null;
 
-/* 17) Imprimir la lista de compras --------------------------------------- */
-function imprimir() {
-    $$('[data-imprimir]').forEach((b) => b.addEventListener('click', () => window.print()));
-}
+    function cerrarModal(modal) {
+        $(modal).removeClass("modal--abierto");
+        // Al cerrar, el foco vuelve al botón que abrió el modal.
+        if (botonAnterior) botonAnterior.trigger("focus");
+    }
+
+    $("[data-abrir-modal]").on("click", function () {
+        const boton = $(this);
+        const modal = $("#" + boton.attr("data-abrir-modal"));
+        if (!modal.length) return;
+
+        botonAnterior = boton;
+        // Se copian al modal el id y el título del aporte del botón presionado.
+        modal.find("[data-modal-id]").val(boton.attr("data-aporte") || "");
+        modal.find("[data-modal-titulo]").text(boton.attr("data-titulo") || "");
+        modal.addClass("modal--abierto");
+        modal.find('textarea, input:not([type="hidden"]), button').first().trigger("focus");
+    });
+
+    $(".modal").on("click", function (evento) {
+        // Se cierra al hacer clic en el fondo o en un botón con data-cerrar-modal.
+        if (evento.target === this || $(evento.target).closest("[data-cerrar-modal]").length) {
+            cerrarModal(this);
+        }
+    });
+
+    $(document).on("keydown", function (evento) {
+        if (evento.key === "Escape") {
+            $(".modal--abierto").each(function () {
+                cerrarModal(this);
+            });
+        }
+    });
+
+    // ================================================================
+    // 17. IMPRIMIR LA LISTA DE COMPRAS
+    // ================================================================
+    $("[data-imprimir]").on("click", function () {
+        window.print();
+    });
+
+    // ================================================================
+    // 18. UBICACIÓN: DISTRITOS SEGÚN LA PROVINCIA ELEGIDA
+    // ================================================================
+    $("select[data-distritos-de]").each(function () {
+        const distritos = $(this);
+        const provincia = $("#" + distritos.attr("data-distritos-de"));
+
+        function filtrarDistritos() {
+            const elegida = provincia.val();
+
+            // Cada opción guarda su provincia en data-provincia; las de otras provincias se ocultan.
+            distritos.find("option[data-provincia]").each(function () {
+                const coincide = $(this).attr("data-provincia") === elegida;
+                $(this).prop("hidden", !coincide).prop("disabled", !coincide);
+            });
+
+            // Si el distrito marcado no es de la provincia, se vuelve a "Seleccione…".
+            if (distritos.find("option:selected").prop("disabled")) {
+                distritos.val("");
+            }
+            distritos.prop("disabled", elegida === "");
+        }
+
+        provincia.on("change", filtrarDistritos);
+        filtrarDistritos();
+    });
+
+    // ================================================================
+    // 19. PRODUCTO: PRECIO SOLO EN LOS COMERCIOS MARCADOS
+    // ================================================================
+    $("input[data-precio-tienda]").on("change", function () {
+        const precio = $("#" + $(this).attr("data-precio-tienda"));
+
+        // prop("disabled") habilita el precio al marcar el comercio; al desmarcarlo se limpia.
+        precio.prop("disabled", !this.checked);
+        if (!this.checked) precio.val("");
+    });
+
+});

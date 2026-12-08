@@ -41,7 +41,7 @@ final class RestauranteController
             'restaurantes' => $lista,
             'filtros' => $filtros,
             'tiposComida' => $this->lugares->tiposComida(),
-            'restricciones' => $restr->listar(),
+            'restricciones' => $restr->todas(),
             'nombresRestr' => $restr->nombres(),
         ], 'Restaurantes');
     }
@@ -99,14 +99,15 @@ final class RestauranteController
             'encabezado' => $corrige ? 'Actualizar restaurante' : 'Sugerir restaurante',
             'aviso' => 'Tu aporte queda pendiente de moderación antes de publicarse.',
             'boton' => 'Enviar a moderación', 'volver' => ruta('restaurantes'),
-            'restricciones' => (new Restriccion())->listar(),
+            'restricciones' => (new Restriccion())->todas(),
             'provincias' => Establecimiento::PROVINCIAS,
+            'distritos' => $this->lugares->distritos(),
         ], 'Sugerir restaurante');
     }
 
     public static function vacio(): array
     {
-        return ['nombre' => '', 'provincia' => '', 'direccion' => '', 'telefono' => '', 'tipo_comida' => '', 'horario' => '',
+        return ['nombre' => '', 'provincia' => '', 'distrito_id' => 0, 'direccion' => '', 'telefono' => '', 'tipo_comida' => '', 'horario' => '',
             'descripcion' => '', 'seguridad' => '', 'info_nutricional' => false, 'restricciones' => [], 'opciones' => []];
     }
 
@@ -129,7 +130,9 @@ final class RestauranteController
             'restricciones' => array_values(array_intersect($claves, post_lista('restricciones'))),
             'opciones' => lineas(post_texto('opciones')),
         ];
+        $d['distrito_id'] = (new Establecimiento())->distritoDe((int) post_texto('distrito_id'), $d['provincia']);
         if ($d['provincia'] === '') $err[] = 'Seleccione una provincia.';
+        elseif ($d['distrito_id'] === 0) $err[] = 'Seleccione un distrito de la provincia indicada.';
         if ($d['seguridad'] === '') $err[] = 'Indique el nivel de seguridad.';
         if ($d['telefono'] !== '' && !preg_match('/\A[0-9 +\-]{8,20}\z/', $d['telefono'])) $err[] = 'El teléfono solo admite números, espacios, + y guiones.';
         if (!$d['restricciones']) $err[] = 'Seleccione al menos una restricción atendida.';

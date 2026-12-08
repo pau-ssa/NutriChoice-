@@ -8,6 +8,7 @@ use App\Core\View;
 use App\Models\Aporte;
 use App\Models\Categoria;
 use App\Models\Establecimiento;
+use App\Models\Ingrediente;
 use App\Models\Producto;
 use App\Models\Resena;
 use App\Models\Restriccion;
@@ -39,7 +40,7 @@ final class ProductoController
             'productos' => $this->productos->buscar($filtros),
             'filtros' => $filtros,
             'categorias' => (new Categoria())->listar('producto'),
-            'nombresCat' => (new Categoria())->nombres(),
+            'nombresCat' => (new Categoria())->nombres('producto'),
             'marcas' => $this->productos->marcas(),
             'tiendas' => (new Establecimiento())->comercios(),
             'restricciones' => $restr->listar(),
@@ -56,9 +57,9 @@ final class ProductoController
         $lugares = new Establecimiento();
         View::render('productos/detalle', [
             'p' => $p,
-            'categoria' => (new Categoria())->nombres()[$p['categoria_id']] ?? '',
+            'categoria' => $p['categoria'],
             'etiquetas' => Producto::etiquetas($p),
-            'aptitud' => Usuario::aptitud($perfil, $p['contiene'], $p['trazas'], $p),
+            'aptitud' => Usuario::aptitud($perfil, $p['contiene'], $p['trazas'], $p, $p['alergenos_verificados']),
             'nombresRestr' => (new Restriccion())->nombres(),
             'tiendas' => array_filter(array_map(fn($id) => $lugares->obtener((int) $id), $p['tiendas'])),
             'resenas' => $lista,
@@ -105,6 +106,7 @@ final class ProductoController
             'categorias' => (new Categoria())->listar('producto'),
             'tiendas' => (new Establecimiento())->comercios(),
             'restricciones' => (new Restriccion())->listar(),
+            'ingredientesCat' => (new Ingrediente())->listar(),
         ], 'Sugerir producto');
     }
 
@@ -112,14 +114,15 @@ final class ProductoController
     {
         return ['nombre' => '', 'marca' => '', 'categoria_id' => 0, 'precio' => '', 'porcion_g' => '',
             'calorias' => '', 'carbohidratos' => '', 'azucares' => '', 'fibra' => '', 'proteina' => '', 'grasa' => '', 'sodio' => '',
-            'ingredientes' => '', 'contiene' => [], 'trazas' => [], 'tiendas' => []];
+            'ingredientes' => '', 'ingredientes_ids' => [], 'contiene' => [], 'trazas' => [], 'alergenos_verificados' => false,
+            'tiendas' => [], 'precios_tienda' => []];
     }
 
     /** Lee y valida el formulario (también lo usa AdminController). Devuelve [datos, errores]. */
     public static function leerFormulario(): array
     {
         $err = [];
-        $claves = array_keys((new Restriccion())->nombres());
+        $claves = array_column((new Restriccion())->listar(), 'clave');
         $comercios = array_keys((new Establecimiento())->comercios());
         $d = [
             'nombre' => validar_texto('nombre', 'Nombre', 150, $err),
@@ -129,11 +132,25 @@ final class ProductoController
             'porcion_g' => validar_numero('porcion_g', 'Porción', 1, 2000, $err),
         ];
         $d += validar_nutricion(['calorias', 'carbohidratos', 'azucares', 'fibra', 'proteina', 'grasa', 'sodio'], $err);
-        $d['ingredientes'] = validar_texto('ingredientes', 'Ingredientes', 2000, $err);
+        $d['ingredientes'] = validar_texto('ingredientes', 'Ingredientes', 1000, $err);
+        $d['ingredientes_ids'] = array_values(array_intersect(array_keys((new Ingrediente())->porId()), array_map('intval', post_lista('ingredientes_ids'))));
+        $d['alergenos_verificados'] = post_texto('alergenos_verificados') === '1';
         $d['contiene'] = array_values(array_intersect($claves, post_lista('contiene')));
         $d['trazas'] = array_values(array_diff(array_intersect($claves, post_lista('trazas')), $d['contiene']));
         $d['tiendas'] = array_values(array_intersect($comercios, array_map('intval', post_lista('tiendas'))));
         if (!$d['tiendas']) $err[] = 'Seleccione al menos un lugar de compra.';
+        // Precio opcional en cada comercio marcado (guía 2.4).
+        $precios = is_array($_POST['precio_tienda'] ?? null) ? $_POST['precio_tienda'] : [];
+        $d['precios_tienda'] = [];
+        foreach ($d['tiendas'] as $tienda) {
+            $valor = is_string($precios[$tienda] ?? null) ? trim($precios[$tienda]) : '';
+            if ($valor === '') continue;
+            if (!is_numeric($valor) || (float) $valor < 0 || (float) $valor > 1000000) {
+                $err[] = 'Los precios por comercio deben ser números entre 0 y 1 000 000.';
+                break;
+            }
+            $d['precios_tienda'][$tienda] = (float) $valor;
+        }
         return [$d, $err];
     }
 }

@@ -17,7 +17,8 @@ if (!$esUsuarios) {
         'establecimientos' => [['Nombre', 'Tipo', 'Provincia', 'Teléfono'],
             fn($f) => [$f['nombre'], $tiposEst[$f['tipo']] ?? $f['tipo'], $f['provincia'], $f['telefono']]],
         'categorias' => [['Nombre', 'Clasifica'], fn($f) => [$f['nombre'], $f['tipo'] === 'receta' ? 'Recetas' : 'Productos']],
-        'caracteristicas' => [['Etiqueta', 'Clave', 'Descripción'], fn($f) => [$f['nombre'], $f['clave'], $f['descripcion']]],
+        'caracteristicas' => [['Etiqueta', 'Clave', 'Tipo', 'Evita trazas'],
+            fn($f) => [$f['nombre'], $f['clave'], $tiposRestr[$f['tipo_restriccion_id']] ?? $f['tipo'], $f['evitar_trazas'] ? 'Sí' : 'No']],
     };
 }
 ?>
@@ -84,11 +85,13 @@ if (!$esUsuarios) {
                   <?php foreach ($celdas($f) as $v): ?><td><?= e($v) ?></td><?php endforeach; ?>
                   <td>
                     <div class="tabla__acciones">
-                      <a class="btn btn--secundario btn--sm" href="<?= e(ruta('catalogo_form', (int) $f['id'], ['tipo' => $tipo])) ?>">Editar</a>
+                      <?php $extra = $tipo === 'categorias' ? ['categoria_tipo' => $f['tipo']] : []; ?>
+                      <a class="btn btn--secundario btn--sm" href="<?= e(ruta('catalogo_form', (int) $f['id'], ['tipo' => $tipo] + $extra)) ?>">Editar</a>
                       <form method="post" action="<?= e(ruta('catalogo_eliminar')) ?>" data-confirmar="¿Eliminar este registro? Esta acción no se puede deshacer.">
                         <?= csrf_campo() ?>
                         <input type="hidden" name="tipo" value="<?= e($tipo) ?>">
                         <input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+                        <?php foreach ($extra as $n => $v): ?><input type="hidden" name="<?= e($n) ?>" value="<?= e($v) ?>"><?php endforeach; ?>
                         <button type="submit" class="btn btn--peligro btn--sm">Eliminar</button>
                       </form>
                     </div>

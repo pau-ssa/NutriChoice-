@@ -1,6 +1,7 @@
 <?php
 /** Formulario de receta: lo usan "Publicar receta" (comunidad) y Administración. */
-$filas = $datos['ingredientes'] ?: [['ingrediente_id' => 0, 'cantidad' => '']];
+$filas = $datos['ingredientes'] ?: [['ingrediente_id' => 0, 'cantidad' => '', 'unidad' => '']];
+$unidades = \App\Models\Receta::UNIDADES;
 $sustTexto = implode("\n", array_map(fn($s) => $s['original'] . ' = ' . $s['sustituto'] . ($s['motivo'] !== '' ? ' | ' . $s['motivo'] : ''), $datos['sustituciones']));
 $nutrientes = ['calorias' => 'Calorías (kcal)', 'carbohidratos' => 'Carbohidratos (g)', 'azucares' => 'Azúcares (g)',
     'fibra' => 'Fibra (g)', 'proteina' => 'Proteína (g)', 'grasa' => 'Grasa (g)'];
@@ -63,7 +64,11 @@ $nutrientes = ['calorias' => 'Calorías (kcal)', 'carbohidratos' => 'Carbohidrat
               <option value="<?= (int) $ing['id'] ?>"<?= marcado((int) $fila['ingrediente_id'] === (int) $ing['id'], 'selected') ?>><?= e($ing['nombre']) ?></option>
             <?php endforeach; ?>
           </select>
-          <input class="campo__control" name="cantidad[]" maxlength="60" placeholder="Cantidad (p. ej. 2 tazas)" aria-label="Cantidad" value="<?= e($fila['cantidad']) ?>">
+          <input class="campo__control" name="cantidad[]" inputmode="decimal" maxlength="10" placeholder="Cantidad (p. ej. 2)" aria-label="Cantidad" value="<?= e($fila['cantidad']) ?>">
+          <select class="campo__control" name="unidad[]" aria-label="Unidad">
+            <option value="">Unidad…</option>
+            <?php foreach ($unidades as $un): ?><option value="<?= e($un) ?>"<?= marcado(($fila['unidad'] ?? '') === $un, 'selected') ?>><?= e($un) ?></option><?php endforeach; ?>
+          </select>
           <button type="button" class="btn btn--secundario" data-quitar-fila aria-label="Quitar ingrediente">✕</button>
         </div>
       <?php endforeach; ?>

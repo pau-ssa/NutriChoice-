@@ -36,9 +36,20 @@
         <input class="campo__control" id="telefono" name="telefono" type="tel" required maxlength="20" pattern="[0-9 +\-]{8,20}" placeholder="2222-0000" value="<?= e($datos['telefono']) ?>">
       </div>
     </div>
-    <div class="campo">
-      <label class="campo__etiqueta" for="direccion">Dirección *</label>
-      <input class="campo__control" id="direccion" name="direccion" required maxlength="250" value="<?= e($datos['direccion']) ?>">
+    <div class="formulario__fila">
+      <div class="campo">
+        <label class="campo__etiqueta" for="distrito_id">Distrito *</label>
+        <select class="campo__control" id="distrito_id" name="distrito_id" required data-distritos-de="provincia">
+          <option value="">Seleccione…</option>
+          <?php foreach ($distritos as $di): ?>
+            <option value="<?= (int) $di['id'] ?>" data-provincia="<?= e($di['provincia']) ?>"<?= marcado((int) ($datos['distrito_id'] ?? 0) === $di['id'], 'selected') ?>><?= e($di['canton'] . ' · ' . $di['nombre']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="direccion">Dirección exacta (señas) *</label>
+        <input class="campo__control" id="direccion" name="direccion" required maxlength="250" value="<?= e($datos['direccion']) ?>">
+      </div>
     </div>
     <div class="formulario__fila">
       <div class="campo">
