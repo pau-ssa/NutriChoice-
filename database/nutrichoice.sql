@@ -1688,8 +1688,8 @@ DELIMITER ;
 -- Cambie la contraseña antes de ejecutar y configúrela fuera del repositorio:
 --   DB_USER=nutrichoice_app  DB_PASSWORD=<la contraseña elegida>
 -- =====================================================================
-CREATE USER IF NOT EXISTS 'nutrichoice_app'@'localhost' IDENTIFIED BY 'CAMBIAR_esta_clave_2026';
-CREATE USER IF NOT EXISTS 'nutrichoice_app'@'127.0.0.1' IDENTIFIED BY 'CAMBIAR_esta_clave_2026';
+CREATE USER IF NOT EXISTS 'nutrichoice_app'@'localhost' IDENTIFIED BY 'Nutrichoice2026!';
+CREATE USER IF NOT EXISTS 'nutrichoice_app'@'127.0.0.1' IDENTIFIED BY 'Nutrichoice2026!';
 
 GRANT EXECUTE ON `nutrichoice`.* TO 'nutrichoice_app'@'localhost';
 GRANT EXECUTE ON `nutrichoice`.* TO 'nutrichoice_app'@'127.0.0.1';
