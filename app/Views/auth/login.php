@@ -19,7 +19,10 @@
       <button class="btn btn--primario btn--bloque" type="submit">Ingresar</button>
     </form>
     <p class="texto-suave" style="margin-top: 1rem">
-      <a href="<?= e(ruta('recuperar')) ?>">¿Olvidó su contraseña?</a> · ¿No tiene cuenta? <a href="<?= e(ruta('registro')) ?>">Regístrese</a>
+      <?php if ($recuperacionDisponible): ?>
+        <a href="<?= e(ruta('recuperar')) ?>">¿Olvidó su contraseña?</a> ·
+      <?php endif; ?>
+      ¿No tiene cuenta? <a href="<?= e(ruta('registro')) ?>">Regístrese</a>
     </p>
     <div class="alerta alerta--aviso">
       <strong>Cuentas de demostración (solo localhost)</strong><br>

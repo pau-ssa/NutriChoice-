@@ -45,6 +45,8 @@ final class Router
             'POST registrar' => fn() => $auth()->registrar(),
             'GET recuperar' => fn() => $auth()->recuperar(),
             'POST recuperar_enviar' => fn() => $auth()->recuperarEnviar(),
+            'GET restablecer' => fn() => $auth()->restablecer(),
+            'POST restablecer_guardar' => fn() => $auth()->restablecerGuardar(),
             'POST logout' => fn() => $auth()->salir(),
             // 3) Mi perfil
             'GET perfil' => fn() => $perfil()->index(),

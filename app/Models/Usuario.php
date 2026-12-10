@@ -63,6 +63,32 @@ final class Usuario
         return Procedimientos::uno($this->db, 'sp_usuario_consultar', [0, $correo]);
     }
 
+    public function iniciarRecuperacion(string $correo, string $hashToken): bool
+    {
+        $solicitud = Procedimientos::uno($this->db, 'sp_recuperacion_crear', [
+            $correo, $hashToken, 30,
+        ]);
+
+        return $solicitud !== null;
+    }
+
+    public function recuperacionVigente(string $hashToken): bool
+    {
+        $solicitud = Procedimientos::uno($this->db, 'sp_recuperacion_validar', [
+            $hashToken,
+        ]);
+
+        return $solicitud !== null;
+    }
+
+    public function restablecerClave(string $hashToken, string $hashClave): bool
+    {
+        $resultado = Procedimientos::uno($this->db, 'sp_recuperacion_usar', [
+            $hashToken, $hashClave,
+        ]);
+        return (int) ($resultado['filas'] ?? 0) === 1;
+    }
+
     /** Separa "Nombre Apellido1 Apellido2" en sus tres partes. */
     private static function separarNombre(string $completo): array
     {

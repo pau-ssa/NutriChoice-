@@ -169,6 +169,33 @@ $(document).ready(function () {
         });
     });
 
+    $("#form-recuperacion").on("submit", function (evento) {
+        if (evento.isDefaultPrevented()) return;
+        evento.preventDefault();
+
+        const form = $(this);
+        const boton = form.find('button[type="submit"]');
+        const aviso = $("#resultado-recuperacion");
+        if (boton.prop("disabled")) return;
+
+        boton.prop("disabled", true);
+        aviso.prop("hidden", true).removeClass("alerta--exito alerta--error");
+        $.ajax({
+            url: form.attr("action"),
+            method: "POST",
+            data: form.serialize(),
+            dataType: "json",
+            timeout: 15000
+        }).done(function (datos) {
+            aviso.text(datos.mensaje).addClass("alerta--exito").prop("hidden", false);
+        }).fail(function (respuesta) {
+            const mensaje = respuesta.responseJSON?.mensaje || "No se pudo procesar la solicitud.";
+            aviso.text(mensaje).addClass("alerta--error").prop("hidden", false);
+        }).always(function () {
+            boton.prop("disabled", false);
+        });
+    });
+
     // ================================================================
     // 5. CONTADOR DE CARACTERES EN TEXTAREAS
     // ================================================================
