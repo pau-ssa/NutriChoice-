@@ -133,9 +133,7 @@ final class Receta
     /** @return list<array{texto:string,clase:string}> */
     public static function etiquetas(array $r): array
     {
-        $e = [];
-        if (!in_array('gluten', $r['contiene'], true)) $e[] = ['texto' => 'Sin gluten', 'clase' => ''];
-        if (!in_array('lactosa', $r['contiene'], true)) $e[] = ['texto' => 'Sin lactosa', 'clase' => ''];
+        $e = [['texto' => 'Trazas sin verificar', 'clase' => 'etiqueta--pendiente']];
         if ($r['porcion']['azucares'] <= self::AZUCAR_BAJO_PORCION) $e[] = ['texto' => 'Bajo en azúcar', 'clase' => 'etiqueta--nutricional'];
         if ($r['porcion']['carbohidratos'] <= self::CARBOS_BAJO_PORCION) $e[] = ['texto' => 'Bajo en carbohidratos', 'clase' => 'etiqueta--nutricional'];
         return $e;

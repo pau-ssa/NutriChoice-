@@ -18,7 +18,10 @@ final class Establecimiento
 
     /** El orden coincide con los id de la tabla provincias (1 = San José ... 7 = Limón). */
     public const PROVINCIAS = ['San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón'];
-    public const SEGURIDAD = ['cocina_separada', 'opciones_adaptadas'];
+    public const SEGURIDAD = [
+        'cocina_separada' => 'Cocina separada',
+        'opciones_adaptadas' => 'Opciones adaptadas',
+    ];
 
     private static function normalizar(array $f): array
     {
@@ -29,14 +32,12 @@ final class Establecimiento
         $f['distrito_id'] = (int) $f['distrito_id'];
         $f['provincia'] = (string) $f['provincia'];
         $f['direccion'] = (string) $f['direccion'];
-        // Nivel de seguridad por restricción ("gluten:cocina_separada") y el nivel que se muestra en la ficha.
         $f['niveles'] = [];
         foreach (lista_csv($f['seguridad']) as $par) {
             [$clave, $nivel] = array_pad(explode(':', $par, 2), 2, '');
-            if ($nivel !== '') $f['niveles'][$clave] = $nivel;
+            $f['niveles'][$clave] = $nivel;
         }
-        $f['seguridad'] = in_array('cocina_separada', $f['niveles'], true) ? 'cocina_separada'
-            : ($f['niveles'] ? 'opciones_adaptadas' : '');
+        unset($f['seguridad']);
         $f['ubicacion'] = implode(', ', array_filter([$f['distrito'] ?? '', $f['canton'] ?? '', $f['provincia']]));
         return $f;
     }
@@ -72,7 +73,15 @@ final class Establecimiento
     /** Restaurantes que cumplen los filtros; deben atender TODAS las restricciones pedidas. */
     public function buscarRestaurantes(array $f): array
     {
-        return $this->consultar(0, 'restaurante', $f);
+        $restaurantes = $this->consultar(0, 'restaurante', $f);
+        $nivel = $f['seguridad'] ?? '';
+        $requeridas = $f['restricciones'] ?? [];
+        if ($nivel === '' || !$requeridas) return $restaurantes;
+
+        return array_values(array_filter($restaurantes, function (array $restaurante) use ($nivel, $requeridas): bool {
+            $restriccionesConNivel = array_keys($restaurante['niveles'], $nivel, true);
+            return !array_diff($requeridas, $restriccionesConNivel);
+        }));
     }
 
     public function tiposComida(): array

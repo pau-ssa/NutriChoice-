@@ -8,23 +8,27 @@
         <p class="texto-suave"><?= e($r['tipo_comida']) ?> · <?= e($r['provincia']) ?></p>
         <?php if ($r['descripcion'] !== ''): ?><p><?= e($r['descripcion']) ?></p><?php endif; ?>
         <div class="etiquetas">
-          <span class="etiqueta etiqueta--<?= $r['seguridad'] === 'cocina_separada' ? 'cocina-separada' : 'opciones-adaptadas' ?>"><?= $r['seguridad'] === 'cocina_separada' ? 'Cocina separada' : 'Solo opciones adaptadas' ?></span>
           <span class="etiqueta etiqueta--nutricional"><?= $r['info_nutricional'] ? 'Ofrece información nutricional' : 'Sin información nutricional' ?></span>
         </div>
       </div>
       <?php if ($perfil && $perfil['restricciones']): ?>
         <?php if (!$faltan): ?>
-          <div class="alerta alerta--exito"><strong>✓ Atiende todas tus restricciones.</strong> Confirma siempre con el personal al ordenar.</div>
+          <div class="alerta alerta--info"><strong>Declara atender tus restricciones.</strong> Consulta el nivel indicado para cada una.</div>
         <?php else: ?>
           <div class="alerta alerta--error" role="alert"><strong>✕ No declara atender:</strong> <?= e(implode(', ', array_map(fn($c) => $nombresRestr[$c] ?? $c, $faltan))) ?>.</div>
         <?php endif; ?>
       <?php endif; ?>
       <section class="panel">
-        <h2>Opciones aptas</h2>
-        <p class="texto-suave"><?= $r['seguridad'] === 'cocina_separada' ? 'Preparación en área exclusiva: menor riesgo de contacto cruzado.' : 'Cocina compartida: consulte por contacto cruzado.' ?></p>
-        <div class="etiquetas" style="margin-bottom: 1rem">
-          <?php foreach ($r['restricciones'] as $c): ?><span class="etiqueta"><?= e($nombresRestr[$c] ?? $c) ?></span><?php endforeach; ?>
-        </div>
+        <h2>Opciones declaradas</h2>
+        <p class="texto-suave">Confirme con el personal cómo se prepara cada plato y si puede haber contacto cruzado.</p>
+        <?php if ($r['restricciones']): ?>
+          <ul class="lista-simple">
+            <?php foreach ($r['restricciones'] as $c): ?>
+              <?php $nivel = $r['niveles'][$c] ?? ''; ?>
+              <li><strong><?= e($nombresRestr[$c] ?? $c) ?></strong> · <?= e(\App\Models\Establecimiento::SEGURIDAD[$nivel] ?? 'Nivel sin informar') ?></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
         <?php if ($r['opciones']): ?>
           <ul><?php foreach ($r['opciones'] as $o): ?><li><?= e($o) ?></li><?php endforeach; ?></ul>
         <?php endif; ?>

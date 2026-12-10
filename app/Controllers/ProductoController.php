@@ -59,7 +59,9 @@ final class ProductoController
             'p' => $p,
             'categoria' => $p['categoria'],
             'etiquetas' => Producto::etiquetas($p),
-            'aptitud' => Usuario::aptitud($perfil, $p['contiene'], $p['trazas'], $p, $p['alergenos_verificados']),
+            'aptitud' => Usuario::aptitud(
+                $perfil, array_merge($p['contiene'], $p['contiene_ingredientes']), $p['trazas'], $p, $p['alergenos_verificados']
+            ),
             'nombresRestr' => (new Restriccion())->nombres(),
             'tiendas' => array_filter(array_map(fn($id) => $lugares->obtener((int) $id), $p['tiendas'])),
             'resenas' => $lista,

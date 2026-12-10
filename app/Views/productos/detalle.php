@@ -17,16 +17,17 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
       </div>
       <?php if (!$aptitud['evaluado']): ?>
         <div class="alerta alerta--aviso"><a href="<?= e(ruta('login')) ?>">Inicie sesión</a> para saber si es apto según su perfil.</div>
-      <?php elseif ($aptitud['sin_verificar']): ?>
-        <div class="alerta alerta--aviso"><strong>Datos no verificados.</strong> Los alérgenos de este producto aún no se han verificado con su etiqueta; no lo consideres seguro para tu perfil sin revisar el empaque.</div>
-      <?php elseif ($aptitud['apto']): ?>
-        <div class="alerta alerta--exito"><strong>✓ Apto para tu perfil.</strong>
-          <?php if ($aptitud['trazas']): ?>Atención: puede contener trazas de <?= e($aTexto($aptitud['trazas'])) ?>.<?php endif; ?></div>
-      <?php else: ?>
+      <?php elseif ($aptitud['conflictos'] || $aptitud['excede']): ?>
         <div class="alerta alerta--error" role="alert"><strong>✕ No coincide con tu perfil.</strong>
-          <?php if ($aptitud['conflictos']): ?>Contiene: <?= e($aTexto($aptitud['conflictos'])) ?>.<?php endif; ?>
+          <?php if ($aptitud['contiene']): ?>Contiene: <?= e($aTexto($aptitud['contiene'])) ?>.<?php endif; ?>
           <?php if ($aptitud['excede']): ?>Excede tu rango de <?= e(implode(' y ', $aptitud['excede'])) ?> por porción.<?php endif; ?>
-          <?php if ($aptitud['trazas']): ?>Además, puede contener trazas de <?= e($aTexto($aptitud['trazas'])) ?>.<?php endif; ?></div>
+          <?php if ($aptitud['trazas']): ?>Puede contener trazas de <?= e($aTexto($aptitud['trazas'])) ?>.<?php endif; ?></div>
+      <?php elseif ($aptitud['sin_verificar']): ?>
+        <div class="alerta alerta--aviso"><strong>Compatibilidad sin verificar.</strong> Revise el empaque para comprobar los alérgenos.</div>
+      <?php elseif ($aptitud['trazas']): ?>
+        <div class="alerta alerta--aviso"><strong>Puede contener trazas de <?= e($aTexto($aptitud['trazas'])) ?>.</strong> Revise el empaque.</div>
+      <?php elseif ($aptitud['apto']): ?>
+        <div class="alerta alerta--exito"><strong>✓ Coincide con tu perfil según los datos registrados.</strong></div>
       <?php endif; ?>
       <section class="panel">
         <h2>Ingredientes</h2>
@@ -34,13 +35,14 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
         <h3>Alérgenos</h3>
         <ul class="lista-simple">
           <?php if ($p['alergenos_verificados']): ?>
-            <li><strong>Contiene:</strong> <?= e($p['contiene'] ? $aTexto($p['contiene']) : 'ninguno de los alérgenos registrados') ?></li>
+            <li><strong>Contiene según la etiqueta:</strong> <?= e($p['contiene'] ? $aTexto($p['contiene']) : 'no declara alérgenos registrados') ?></li>
             <li><strong>Puede contener:</strong> <?= e($p['trazas'] ? $aTexto($p['trazas']) : 'no declara') ?></li>
           <?php else: ?>
             <li><strong>Datos no verificados:</strong> los alérgenos aún no se han comparado con la etiqueta. Revise el empaque antes de consumirlo.</li>
             <?php if ($p['contiene']): ?><li><strong>Contiene (sin verificar):</strong> <?= e($aTexto($p['contiene'])) ?></li><?php endif; ?>
             <?php if ($p['trazas']): ?><li><strong>Puede contener (sin verificar):</strong> <?= e($aTexto($p['trazas'])) ?></li><?php endif; ?>
           <?php endif; ?>
+          <?php if ($p['contiene_ingredientes']): ?><li><strong>Detectados en los ingredientes del catálogo:</strong> <?= e($aTexto($p['contiene_ingredientes'])) ?></li><?php endif; ?>
         </ul>
         <?php if ($p['ingredientes_catalogo'] !== ''): ?>
           <p class="texto-suave">Ingredientes del catálogo: <?= e($p['ingredientes_catalogo']) ?></p>

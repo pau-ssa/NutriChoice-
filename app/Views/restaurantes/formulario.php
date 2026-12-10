@@ -64,21 +64,30 @@
 
     <h2>Seguridad alimentaria</h2>
     <div class="campo">
-      <span class="campo__etiqueta">Nivel de seguridad *</span>
-      <label class="opcion"><input type="radio" name="seguridad" value="cocina_separada" required<?= marcado($datos['seguridad'] === 'cocina_separada') ?>> Cocina separada</label>
-      <label class="opcion"><input type="radio" name="seguridad" value="opciones_adaptadas"<?= marcado($datos['seguridad'] === 'opciones_adaptadas') ?>> Solo opciones adaptadas (cocina compartida)</label>
       <label class="opcion"><input type="checkbox" name="info_nutricional" value="1"<?= marcado(!empty($datos['info_nutricional'])) ?>> Ofrece información nutricional</label>
     </div>
+    <fieldset class="campo">
+      <legend class="campo__etiqueta">Nivel por restricción atendida</legend>
+      <?php foreach ($restricciones as $r): ?>
+        <?php
+        $clave = $r['clave'];
+        $nivel = $datos['niveles'][$clave] ?? '';
+        $atiende = in_array($clave, $datos['restricciones'], true);
+        ?>
+        <div class="formulario__fila">
+          <label class="campo__etiqueta" for="nivel-<?= e($clave) ?>"><?= e($r['nombre']) ?></label>
+          <select class="campo__control" id="nivel-<?= e($clave) ?>" name="niveles[<?= e($clave) ?>]">
+            <option value="">No declara atender</option>
+            <option value="sin_informar"<?= marcado($atiende && $nivel === '', 'selected') ?>>Atiende, nivel sin informar</option>
+            <?php foreach (\App\Models\Establecimiento::SEGURIDAD as $valor => $texto): ?>
+              <option value="<?= e($valor) ?>"<?= marcado($nivel === $valor, 'selected') ?>><?= e($texto) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      <?php endforeach; ?>
+    </fieldset>
     <div class="campo">
-      <span class="campo__etiqueta">Restricciones que atiende *</span>
-      <div class="chips">
-        <?php foreach ($restricciones as $r): $sel = in_array($r['clave'], $datos['restricciones'], true); ?>
-          <label class="chip<?= $sel ? ' chip--activo' : '' ?>"><input class="sr-only" type="checkbox" name="restricciones[]" value="<?= e($r['clave']) ?>"<?= marcado($sel) ?>> <?= e($r['nombre']) ?></label>
-        <?php endforeach; ?>
-      </div>
-    </div>
-    <div class="campo">
-      <label class="campo__etiqueta" for="opciones">Platos u opciones aptas (uno por línea)</label>
+      <label class="campo__etiqueta" for="opciones">Platos u opciones declaradas (uno por línea)</label>
       <textarea class="campo__control" id="opciones" name="opciones"><?= e(implode("\n", $datos['opciones'])) ?></textarea>
     </div>
     <div class="formulario__acciones">

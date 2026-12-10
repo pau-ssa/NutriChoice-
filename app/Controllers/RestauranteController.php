@@ -25,13 +25,14 @@ final class RestauranteController
     {
         $restr = new Restriccion();
         $base = filtros_perfil(array_keys($restr->nombres()));
+        $nivel = get_texto('seguridad');
         $filtros = [
             'restricciones' => $base['restricciones'],
             'desde_perfil' => $base['desde_perfil'] && $base['restricciones'],
             'q' => get_texto('q', 100),
             'provincia' => in_array(get_texto('provincia'), Establecimiento::PROVINCIAS, true) ? get_texto('provincia') : '',
             'tipo_comida' => get_texto('tipo_comida', 60),
-            'seguridad' => in_array(get_texto('seguridad'), ['cocina_separada', 'opciones_adaptadas'], true) ? get_texto('seguridad') : '',
+            'seguridad' => isset(Establecimiento::SEGURIDAD[$nivel]) ? $nivel : '',
             'info_nutricional' => isset($_GET['info_nutricional']),
         ];
         $resenas = new Resena();
@@ -108,14 +109,15 @@ final class RestauranteController
     public static function vacio(): array
     {
         return ['nombre' => '', 'provincia' => '', 'distrito_id' => 0, 'direccion' => '', 'telefono' => '', 'tipo_comida' => '', 'horario' => '',
-            'descripcion' => '', 'seguridad' => '', 'info_nutricional' => false, 'restricciones' => [], 'opciones' => []];
+            'descripcion' => '', 'niveles' => [], 'info_nutricional' => false, 'restricciones' => [], 'opciones' => []];
     }
 
     /** Lee y valida el formulario (también lo usa AdminController). Devuelve [datos, errores]. */
     public static function leerFormulario(): array
     {
         $err = [];
-        $claves = array_keys((new Restriccion())->nombres());
+        $restricciones = (new Restriccion())->nombres();
+        $niveles = $_POST['niveles'] ?? array_fill_keys(post_lista('restricciones'), post_texto('seguridad'));
         $d = [
             'nombre' => validar_texto('nombre', 'Nombre', 150, $err),
             'tipo' => 'restaurante',
@@ -125,15 +127,24 @@ final class RestauranteController
             'tipo_comida' => validar_texto('tipo_comida', 'Tipo de comida', 60, $err),
             'horario' => validar_texto('horario', 'Horario', 100, $err, false),
             'descripcion' => validar_texto('descripcion', 'Descripción', 500, $err, false),
-            'seguridad' => in_array(post_texto('seguridad'), ['cocina_separada', 'opciones_adaptadas'], true) ? post_texto('seguridad') : '',
+            'niveles' => [],
             'info_nutricional' => post_texto('info_nutricional') === '1',
-            'restricciones' => array_values(array_intersect($claves, post_lista('restricciones'))),
+            'restricciones' => [],
             'opciones' => lineas(post_texto('opciones')),
         ];
+        foreach ($restricciones as $clave => $nombre) {
+            $nivel = is_array($niveles) ? ($niveles[$clave] ?? '') : '';
+            if ($nivel === '') continue;
+            if (!is_string($nivel) || ($nivel !== 'sin_informar' && !isset(Establecimiento::SEGURIDAD[$nivel]))) {
+                $err[] = 'Indique un nivel válido para «' . $nombre . '».';
+                continue;
+            }
+            $d['restricciones'][] = $clave;
+            $d['niveles'][$clave] = $nivel === 'sin_informar' ? '' : $nivel;
+        }
         $d['distrito_id'] = (new Establecimiento())->distritoDe((int) post_texto('distrito_id'), $d['provincia']);
         if ($d['provincia'] === '') $err[] = 'Seleccione una provincia.';
         elseif ($d['distrito_id'] === 0) $err[] = 'Seleccione un distrito de la provincia indicada.';
-        if ($d['seguridad'] === '') $err[] = 'Indique el nivel de seguridad.';
         if ($d['telefono'] !== '' && !preg_match('/\A[0-9 +\-]{8,20}\z/', $d['telefono'])) $err[] = 'El teléfono solo admite números, espacios, + y guiones.';
         if (!$d['restricciones']) $err[] = 'Seleccione al menos una restricción atendida.';
         return [$d, $err];

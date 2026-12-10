@@ -184,12 +184,11 @@ final class Usuario
      * $valores: ['carbohidratos' => x, 'azucares' => y] por porción.
      * Política de la guía 2.1: las trazas cuentan como conflicto si la restricción exige evitarlas,
      * y un producto con alérgenos sin verificar no se recomienda como seguro.
-     * @return array{apto:bool, conflictos:array, trazas:array, excede:array, evaluado:bool, sin_verificar:bool}
      */
     public static function aptitud(?array $perfil, array $contiene, array $trazas, array $valores, bool $verificado = true): array
     {
         if ($perfil === null) {
-            return ['apto' => true, 'conflictos' => [], 'trazas' => [], 'excede' => [], 'evaluado' => false, 'sin_verificar' => false];
+            return ['apto' => true, 'conflictos' => [], 'contiene' => [], 'trazas' => [], 'excede' => [], 'evaluado' => false, 'sin_verificar' => false];
         }
         $restr = $perfil['restricciones'];
         $excede = [];
@@ -200,14 +199,15 @@ final class Usuario
             $excede[] = 'azúcares (' . gramos($valores['azucares']) . ' > ' . gramos($perfil['azucar_max']) . ')';
         }
         $evitarTrazas = array_column(array_filter((new Restriccion())->todas(), fn($r) => $r['evitar_trazas']), 'clave');
-        $trazasPerfil = array_values(array_intersect($restr, $trazas));
-        $conflictos = array_values(array_unique(array_merge(
-            array_intersect($restr, $contiene), array_intersect($trazasPerfil, $evitarTrazas))));
+        $contienePerfil = array_values(array_intersect($restr, $contiene));
+        $trazasPerfil = array_values(array_diff(array_intersect($restr, $trazas), $contienePerfil));
+        $conflictos = array_merge($contienePerfil, array_intersect($trazasPerfil, $evitarTrazas));
         $sinVerificar = !$verificado && $restr !== [];
         return [
             'apto' => !$conflictos && !$excede && !$sinVerificar,
             'conflictos' => $conflictos,
-            'trazas' => array_values(array_diff($trazasPerfil, $conflictos)),
+            'contiene' => $contienePerfil,
+            'trazas' => $trazasPerfil,
             'excede' => $excede,
             'evaluado' => true,
             'sin_verificar' => $sinVerificar,

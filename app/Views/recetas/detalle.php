@@ -18,17 +18,20 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
         </div>
       </div>
       <?php if (!$aptitud['evaluado']): ?>
-        <div class="alerta alerta--aviso"><a href="<?= e(ruta('login')) ?>">Inicie sesión</a> para saber si es apta según su perfil.</div>
+        <div class="alerta alerta--aviso"><a href="<?= e(ruta('login')) ?>">Inicie sesión</a> para comparar los ingredientes registrados y los rangos nutricionales con su perfil.</div>
       <?php elseif ($aptitud['apto']): ?>
-        <div class="alerta alerta--exito"><strong>✓ Apta para tu perfil.</strong></div>
-      <?php else: ?>
+        <div class="alerta alerta--exito"><strong>✓ Coincide con los datos de tu perfil.</strong></div>
+      <?php elseif ($aptitud['conflictos'] || $aptitud['excede']): ?>
         <div class="alerta alerta--error" role="alert"><strong>✕ No coincide con tu perfil.</strong>
-          <?php if ($aptitud['conflictos']): ?>Contiene: <?= e($aTexto($aptitud['conflictos'])) ?>.<?php endif; ?>
+          <?php if ($aptitud['contiene']): ?>Contiene según los ingredientes registrados: <?= e($aTexto($aptitud['contiene'])) ?>.<?php endif; ?>
           <?php if ($aptitud['excede']): ?>Excede tu rango de <?= e(implode(' y ', $aptitud['excede'])) ?> por porción.<?php endif; ?>
           Revisa las sustituciones sugeridas.</div>
+      <?php elseif ($aptitud['sin_verificar']): ?>
+        <div class="alerta alerta--aviso"><strong>Compatibilidad sin verificar.</strong> Confirma los alérgenos y las trazas antes de preparar la receta.</div>
       <?php endif; ?>
       <section class="panel">
         <h2>Ingredientes</h2>
+        <p class="texto-suave">Para comprobar posibles trazas, revise las etiquetas de los ingredientes y cómo se prepara el plato.</p>
         <ul class="lista-simple">
           <?php foreach ($r['lista'] as $ing): $choca = array_intersect($restrPerfil, $ing['contiene']); ?>
             <li class="<?= $choca ? 'ingrediente--alerta' : '' ?>"><?= e($ing['nombre']) ?> <span class="texto-suave">— <?= e($ing['cantidad']) ?></span>

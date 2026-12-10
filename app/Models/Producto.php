@@ -10,6 +10,7 @@ use PDO;
 final class Producto
 {
     private PDO $db;
+    private ?array $ingredientesPorId = null;
 
     public function __construct()
     {
@@ -20,7 +21,7 @@ final class Producto
     private const SIN_FILTROS = ['q' => '', 'categoria' => 0, 'marca' => '', 'tienda' => 0, 'precio_max' => null,
         'restricciones' => [], 'carb_max' => null, 'azucar_max' => null, 'orden' => 'nombre'];
 
-    private static function normalizar(array $f): array
+    private function normalizar(array $f): array
     {
         $f = con_decimales($f, self::DECIMALES);
         $f['contiene'] = lista_csv($f['contiene']);
@@ -32,6 +33,14 @@ final class Producto
         $f['ingredientes_catalogo'] = $f['ingredientes'];
         $f['ingredientes'] = $f['ingredientes_etiqueta'];
         $f['ingredientes_ids'] = array_map('intval', lista_csv($f['ingredientes_ids']));
+        $detectados = [];
+        if ($f['ingredientes_ids']) {
+            $this->ingredientesPorId ??= (new Ingrediente())->porId();
+            foreach ($f['ingredientes_ids'] as $id) {
+                $detectados = array_merge($detectados, $this->ingredientesPorId[$id]['contiene'] ?? []);
+            }
+        }
+        $f['contiene_ingredientes'] = array_values(array_diff(array_unique($detectados), $f['contiene']));
         // Precio en cada comercio (guía 2.4): id del comercio => precio, o null si no se conoce.
         $precios = [];
         foreach (lista_csv($f['precios_tienda']) as $par) {
@@ -44,7 +53,7 @@ final class Producto
 
     private function consultar(int $id, array $f): array
     {
-        return array_map([self::class, 'normalizar'], Procedimientos::filas($this->db, 'sp_producto_consultar', [
+        return array_map([$this, 'normalizar'], Procedimientos::filas($this->db, 'sp_producto_consultar', [
             $id, $f['q'], $f['categoria'], $f['marca'], $f['tienda'], decimal_o_nulo($f['precio_max']),
             implode(',', $f['restricciones']), decimal_o_nulo($f['carb_max']),
             decimal_o_nulo($f['azucar_max']), $f['orden'],
@@ -121,9 +130,13 @@ final class Producto
     public static function etiquetas(array $p): array
     {
         $e = [];
-        $libreDe = fn(string $c) => !in_array($c, $p['contiene'], true) && !in_array($c, $p['trazas'], true);
-        if ($libreDe('gluten')) $e[] = ['texto' => 'Sin gluten', 'clase' => ''];
-        if ($libreDe('lactosa')) $e[] = ['texto' => 'Sin lactosa', 'clase' => ''];
+        if (!empty($p['alergenos_verificados'])) {
+            $presentes = array_merge($p['contiene'], $p['trazas'], $p['contiene_ingredientes'] ?? []);
+            if (!in_array('gluten', $presentes, true)) $e[] = ['texto' => 'Gluten no declarado', 'clase' => ''];
+            if (!in_array('lactosa', $presentes, true)) $e[] = ['texto' => 'Lactosa no declarada', 'clase' => ''];
+        } else {
+            $e[] = ['texto' => 'Alérgenos sin verificar', 'clase' => 'etiqueta--pendiente'];
+        }
         if ((float) $p['azucares'] == 0.0) {
             $e[] = ['texto' => 'Sin azúcar', 'clase' => 'etiqueta--nutricional'];
         } elseif (self::por100($p['azucares'], $p['porcion_g']) <= self::AZUCAR_BAJO_100G) {

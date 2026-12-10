@@ -35,7 +35,7 @@
         </div>
         <div class="filtros__grupo">
           <h2 class="filtros__titulo">Nivel de seguridad</h2>
-          <?php foreach (['' => 'Cualquiera', 'cocina_separada' => 'Cocina separada', 'opciones_adaptadas' => 'Opciones adaptadas'] as $v => $t): ?>
+          <?php foreach (['' => 'Cualquiera'] + \App\Models\Establecimiento::SEGURIDAD as $v => $t): ?>
             <label class="opcion"><input type="radio" name="seguridad" value="<?= $v ?>"<?= marcado($filtros['seguridad'] === $v) ?>> <?= e($t) ?></label>
           <?php endforeach; ?>
           <label class="opcion"><input type="checkbox" name="info_nutricional" value="1"<?= marcado($filtros['info_nutricional']) ?>> Ofrece información nutricional</label>
@@ -60,9 +60,11 @@
               <h3 class="tarjeta__titulo"><a href="<?= e(ruta('restaurante', (int) $r['id'])) ?>"><?= e($r['nombre']) ?></a></h3>
               <p class="tarjeta__meta"><?= e($r['tipo_comida']) ?> · <?= e($r['provincia']) ?></p>
               <div class="etiquetas">
-                <span class="etiqueta etiqueta--<?= $r['seguridad'] === 'cocina_separada' ? 'cocina-separada' : 'opciones-adaptadas' ?>"><?= $r['seguridad'] === 'cocina_separada' ? 'Cocina separada' : 'Opciones adaptadas' ?></span>
                 <?php if ($r['info_nutricional']): ?><span class="etiqueta etiqueta--nutricional">Info. nutricional</span><?php endif; ?>
-                <?php foreach ($r['restricciones'] as $c): ?><span class="etiqueta"><?= e($nombresRestr[$c] ?? $c) ?></span><?php endforeach; ?>
+                <?php foreach ($r['restricciones'] as $c): ?>
+                  <?php $nivel = $r['niveles'][$c] ?? ''; ?>
+                  <span class="etiqueta"><?= e($nombresRestr[$c] ?? $c) ?> · <?= e(\App\Models\Establecimiento::SEGURIDAD[$nivel] ?? 'Nivel sin informar') ?></span>
+                <?php endforeach; ?>
               </div>
               <div class="tarjeta__pie">
                 <span><span class="calificacion" aria-hidden="true"><?= e(estrellas($r['resumen']['promedio'])) ?></span> <span class="texto-suave">(<?= (int) $r['resumen']['total'] ?>)</span></span>

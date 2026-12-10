@@ -53,7 +53,7 @@ final class RecetaController
             'categoria' => $r['categoria'],
             'autor' => $autor['nombre'] ?? 'Comunidad NutriChoice',
             'etiquetas' => Receta::etiquetas($r),
-            'aptitud' => Usuario::aptitud($perfil, $r['contiene'], [], $r['porcion']),
+            'aptitud' => Usuario::aptitud($perfil, $r['contiene'], [], $r['porcion'], false),
             'perfil' => $perfil,
             'nombresRestr' => (new Restriccion())->nombres(),
             'resenas' => $lista,
