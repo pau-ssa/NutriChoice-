@@ -1,5 +1,7 @@
 <?php
+
 use App\Core\Auth;
+
 $nombresCat = (new \App\Models\Categoria())->nombres();
 ?>
 <section class="hero">
@@ -23,14 +25,23 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
 <div class="contenedor" style="margin-top: 2rem">
 
   <?php if (!Auth::haySesion()): ?>
-  <section class="seccion">
-    <h2>¿Cómo funciona?</h2>
-    <div class="pasos-inicio">
-      <div class="panel"><h3>1. Crea tu perfil</h3><p>Indica tus restricciones por exclusión y/o tus rangos de carbohidratos y azúcares.</p></div>
-      <div class="panel"><h3>2. Busca con filtros automáticos</h3><p>Tu perfil se aplica a productos, recetas y restaurantes.</p></div>
-      <div class="panel"><h3>3. Aporta a la comunidad</h3><p>Sugiere productos y restaurantes; la administración los verifica antes de publicarlos.</p></div>
-    </div>
-  </section>
+    <section class="seccion">
+      <h2>¿Cómo funciona?</h2>
+      <div class="pasos-inicio">
+        <div class="panel">
+          <h3>1. Crea tu perfil</h3>
+          <p>Indica tus restricciones por exclusión y/o tus rangos de carbohidratos y azúcares.</p>
+        </div>
+        <div class="panel">
+          <h3>2. Busca con filtros automáticos</h3>
+          <p>Tu perfil se aplica a productos, recetas y restaurantes.</p>
+        </div>
+        <div class="panel">
+          <h3>3. Aporta a la comunidad</h3>
+          <p>Sugiere productos y restaurantes; la administración los verifica antes de publicarlos.</p>
+        </div>
+      </div>
+    </section>
   <?php endif; ?>
 
 
@@ -84,18 +95,24 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
     </div>
   </section>
 
+
+  <?php if (Auth::haySesion()): ?>
+    <section class="seccion">
+      <div class="seccion__encabezado">
+        <h2>Mis aportes aprobados</h2>
+        <a href="<?= e(ruta('aportes')) ?>">Ver todos mis aportes →</a>
+      </div>
+      <?php if (!$aportes): ?>
+        <p class="texto-suave">Aún no tienes aportes aprobados.</p>
+      <?php else: ?>
+        <ul class="lista-simple">
+          <?php foreach ($aportes as $a): ?>
+            <li><span class="etiqueta etiqueta--aprobado"><?= e(\App\Models\Aporte::TIPOS[$a['tipo']]) ?></span>
+              <?= e($a['titulo']) ?> <span class="texto-suave">· <?= e(fecha_corta($a['fecha'])) ?></span></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+    </section>
+  <?php endif; ?>
   
-  <section class="seccion">
-    <h2>Aportes aprobados de la comunidad</h2>
-    <?php if (!$aportes): ?>
-      <p class="texto-suave">Aún no hay aportes publicados.</p>
-    <?php else: ?>
-      <ul class="lista-simple">
-        <?php foreach ($aportes as $a): ?>
-          <li><span class="etiqueta etiqueta--aprobado"><?= e(\App\Models\Aporte::TIPOS[$a['tipo']]) ?></span>
-            <?= e($a['titulo']) ?> <span class="texto-suave">· <?= e(fecha_corta($a['fecha'])) ?></span></li>
-        <?php endforeach; ?>
-      </ul>
-    <?php endif; ?>
-  </section>
 </div>

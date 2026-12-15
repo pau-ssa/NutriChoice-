@@ -2,18 +2,20 @@
 declare(strict_types=1);
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\View;
 use App\Models\Aporte;
 use App\Models\Establecimiento;
 use App\Models\Producto;
 use App\Models\Receta;
 
+
 /** Módulo 1: Inicio (público). */
 final class IndexController
 {
     public function index(): void
-    {
-        $aprobados = array_slice((new Aporte())->listar('aprobado'), 0, 4);
+    {   // Solo los aportes aprobados de quien inició sesión; sin sesión no se consultaria.
+        $aprobados = Auth::haySesion() ? array_slice((new Aporte())->aprobadosDe((int) Auth::id()), 0, 4) : [];
         View::render('index/index', [
             'productos' => (new Producto())->recientes(4),
             'recetas' => (new Receta())->recientes(3),

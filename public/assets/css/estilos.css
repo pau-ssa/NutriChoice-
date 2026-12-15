@@ -170,6 +170,7 @@ footer {
   color: var(--NutriChoice-texto);
   font-size: 0.9rem;
 }
+.footer_contacto { padding: .75rem 1rem; margin-top: 1rem; border-radius: 6px; text-align: center;} 
 .footer_aviso { padding: .75rem 1rem; margin-bottom: 0; border-left: 3px solid var(--NutriChoice-jade); background: var(--NutriChoice-blanco); border-radius: 6px; }
 
 

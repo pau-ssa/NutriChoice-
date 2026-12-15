@@ -35,6 +35,7 @@ final class Aporte
 
     public function listar(?string $estado = null): array { return $this->consultar(0, $estado ?? '', 0); }
     public function deUsuario(int $usuarioId): array { return $this->consultar(0, '', $usuarioId); }
+    public function aprobadosDe(int $usuarioId): array { return $this->consultar(0, 'aprobado', $usuarioId); }/** Aportes aprobados de una sola persona (sección priv del Inicio). */
     public function obtener(int $id): ?array { return $this->consultar($id, '', 0)[0] ?? null; }
     public function contarPendientes(): int { return count($this->listar('pendiente')); }
 
