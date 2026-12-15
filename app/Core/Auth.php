@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Core;
 
-/** Control de sesión. El rol se guarda en la sesión; su validación se agregará en el avance final. */
+/** Control de sesión.*/
 final class Auth
 {
     public static function usuario(): ?array

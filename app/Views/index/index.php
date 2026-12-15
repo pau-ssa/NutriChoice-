@@ -20,8 +20,10 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
   </div>
 </section>
 
-<div class="contenedor">
-  <section class="seccion" style="margin-top: 2rem">
+<div class="contenedor" style="margin-top: 2rem">
+
+  <?php if (!Auth::haySesion()): ?>
+  <section class="seccion">
     <h2>¿Cómo funciona?</h2>
     <div class="pasos-inicio">
       <div class="panel"><h3>1. Crea tu perfil</h3><p>Indica tus restricciones por exclusión y/o tus rangos de carbohidratos y azúcares.</p></div>
@@ -29,6 +31,8 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
       <div class="panel"><h3>3. Aporta a la comunidad</h3><p>Sugiere productos y restaurantes; la administración los verifica antes de publicarlos.</p></div>
     </div>
   </section>
+  <?php endif; ?>
+
 
   <section class="seccion">
     <div class="seccion__encabezado">
@@ -80,6 +84,7 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
     </div>
   </section>
 
+  
   <section class="seccion">
     <h2>Aportes aprobados de la comunidad</h2>
     <?php if (!$aportes): ?>

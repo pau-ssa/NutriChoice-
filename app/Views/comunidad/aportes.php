@@ -18,7 +18,16 @@
       <?php else: ?>
         <div class="tabla-contenedor">
           <table class="tabla">
-            <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Aporte</th><th scope="col">Estado</th><th scope="col">Motivo</th></tr></thead>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Aporte</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Motivo</th>
+              </tr>
+            </thead>
+            
             <tbody>
               <?php foreach ($aportes as $a): ?>
                 <tr>
