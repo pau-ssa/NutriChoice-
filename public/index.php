@@ -24,6 +24,7 @@ require dirname(__DIR__) . '/app/Core/helpers.php';
 
 ob_start();
 try {
+    \App\Core\Auth::sincronizar();
     (new \App\Core\Router())->ejecutar();
 } catch (\App\Core\HttpException $ex) {
     $codigo = $ex->getCode();

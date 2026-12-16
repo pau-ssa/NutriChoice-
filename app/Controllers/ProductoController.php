@@ -93,7 +93,7 @@ final class ProductoController
         // La propuesta se guarda oculta (publicado = 0) y el aporte apunta a ella.
         $propuesta = $this->productos->guardar(0, $datos, false);
         (new Aporte())->proponer(Auth::id(), 'producto', $propuesta, $corrige, ($corrige ? 'Corrección: ' : '') . $datos['nombre']);
-        aviso('¡Gracias! Tu sugerencia quedó pendiente de moderación.');
+        aviso('¡Gracias! Tu sugerencia quedó pendiente de revisión.');
         redirigir('aportes');
     }
 
@@ -103,8 +103,8 @@ final class ProductoController
             'datos' => $datos, 'errores' => $errores,
             'accionForm' => 'producto_sugerir_enviar', 'ocultos' => ['corrige_id' => $corrige],
             'encabezado' => $corrige ? 'Corregir producto' : 'Sugerir producto',
-            'aviso' => 'Tu aporte queda pendiente de moderación antes de publicarse.',
-            'boton' => 'Enviar a moderación', 'volver' => ruta('productos'),
+            'aviso' => 'Tu aporte queda pendiente de revisión antes de publicarse.',
+            'boton' => 'Enviar a revisión', 'volver' => ruta('productos'),
             'categorias' => (new Categoria())->listar('producto'),
             'tiendas' => (new Establecimiento())->comercios(),
             'restricciones' => (new Restriccion())->listar(),

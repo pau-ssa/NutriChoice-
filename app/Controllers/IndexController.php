@@ -9,7 +9,6 @@ use App\Models\Establecimiento;
 use App\Models\Producto;
 use App\Models\Receta;
 
-
 /** Módulo 1: Inicio (público). */
 final class IndexController
 {

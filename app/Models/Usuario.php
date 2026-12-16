@@ -16,7 +16,7 @@ final class Usuario
         $this->db = Database::obtener();
     }
 
-    // El rol se guarda y se administra;
+    // El rol se guarda y se administra
     public const ROLES = ['usuario' => 'Usuario', 'colaborador' => 'Colaborador', 'admin' => 'Administrador'];
     public const CONDICIONES = [
         'exclusion' => 'Restricción por exclusión',

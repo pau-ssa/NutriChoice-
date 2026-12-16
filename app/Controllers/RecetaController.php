@@ -81,7 +81,7 @@ final class RecetaController
         // La propuesta se guarda oculta (publicado = 0) y el aporte apunta a ella.
         $propuesta = $this->recetas->guardar(0, $datos + ['usuario_id' => Auth::id()], false);
         (new Aporte())->proponer(Auth::id(), 'receta', $propuesta, 0, $datos['titulo']);
-        aviso('¡Gracias! Tu receta pasó a moderación.');
+        aviso('¡Gracias! Tu receta pasó a revisión.');
         redirigir('aportes');
     }
 
@@ -91,8 +91,8 @@ final class RecetaController
             'datos' => $datos, 'errores' => $errores,
             'accionForm' => 'receta_publicar_enviar', 'ocultos' => [],
             'encabezado' => 'Publicar receta',
-            'aviso' => 'Usa ingredientes del catálogo. La receta pasa a moderación antes de publicarse.',
-            'boton' => 'Enviar a moderación', 'volver' => ruta('recetas'),
+            'aviso' => 'Usa ingredientes del catálogo. La receta pasa a revisión antes de publicarse.',
+            'boton' => 'Enviar a revisión', 'volver' => ruta('recetas'),
             'categorias' => (new Categoria())->listar('receta'),
             'ingredientes' => (new Ingrediente())->listar(),
         ], 'Publicar receta');

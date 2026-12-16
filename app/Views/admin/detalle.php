@@ -43,6 +43,7 @@ if (!$esUsuarios) {
       <div class="barra-herramientas">
         <input class="campo__control" style="max-width: 260px" type="search" placeholder="Filtrar" aria-label="Filtrar registros" data-filtrar="tabla-detalle">
         <?php if ($esUsuarios): ?>
+          <span class="texto-suave">Asignar roles y bloquear cuentas.</span>
         <?php elseif ($tipo === 'establecimientos'): ?>
           <div class="acciones">
             <a class="btn btn--primario btn--sm" href="<?= e(ruta('catalogo_form', null, ['tipo' => $tipo, 'subtipo' => 'comercio'])) ?>">+ Supermercado / tienda</a>

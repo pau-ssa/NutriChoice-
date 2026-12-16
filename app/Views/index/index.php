@@ -38,7 +38,7 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
         </div>
         <div class="panel">
           <h3>3. Aporta a la comunidad</h3>
-          <p>Sugiere productos y restaurantes; la administración los verifica antes de publicarlos.</p>
+          <p>Sugiere productos y restaurantes; el equipo de moderación los verifica antes de hacerlos públicos.</p>
         </div>
       </div>
     </section>

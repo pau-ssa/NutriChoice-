@@ -29,6 +29,21 @@ final class Auth
         return $perfil ??= (new \App\Models\Usuario())->obtener($id);
     }
 
+    /** Revisa en cada solicitud que la cuenta siga activa y con el mismo rol. */
+    /** Si el admin la bloqueó o eliminó, cierra la sesión; si le cambió el rol, lo actualiza.*/
+    public static function sincronizar(): void
+    {
+        if (!self::haySesion()) return;
+        $perfil = self::perfil();
+        if ($perfil === null || !empty($perfil['bloqueado'])) {
+            self::cerrar();
+            aviso('Su sesión fue cerrada porque la cuenta ya no está disponible. Comuníquese con la administración.', 'error');
+            redirigir('login');
+        }
+        $_SESSION['usuario']['rol'] = $perfil['rol'];
+        $_SESSION['usuario']['nombre'] = $perfil['nombre'];
+    }
+
     public static function haySesion(): bool
     {
         return isset($_SESSION['usuario']);

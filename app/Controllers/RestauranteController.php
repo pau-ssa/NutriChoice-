@@ -88,7 +88,7 @@ final class RestauranteController
         // La propuesta se guarda oculta (publicado = 0) y el aporte apunta a ella.
         $propuesta = $this->lugares->guardar(0, $datos, false);
         (new Aporte())->proponer(Auth::id(), 'restaurante', $propuesta, $corrige, ($corrige ? 'Actualización: ' : '') . $datos['nombre']);
-        aviso('¡Gracias! El restaurante quedó pendiente de moderación.');
+        aviso('¡Gracias! El restaurante quedó pendiente de revisión.');
         redirigir('aportes');
     }
 
@@ -98,8 +98,8 @@ final class RestauranteController
             'datos' => $datos, 'errores' => $errores,
             'accionForm' => 'restaurante_sugerir_enviar', 'ocultos' => ['corrige_id' => $corrige],
             'encabezado' => $corrige ? 'Actualizar restaurante' : 'Sugerir restaurante',
-            'aviso' => 'Tu aporte queda pendiente de moderación antes de publicarse.',
-            'boton' => 'Enviar a moderación', 'volver' => ruta('restaurantes'),
+            'aviso' => 'Tu aporte queda pendiente de revisión antes de publicarse.',
+            'boton' => 'Enviar a revisión', 'volver' => ruta('restaurantes'),
             'restricciones' => (new Restriccion())->todas(),
             'provincias' => Establecimiento::PROVINCIAS,
             'distritos' => $this->lugares->distritos(),
