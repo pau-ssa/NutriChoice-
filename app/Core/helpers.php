@@ -52,6 +52,23 @@ function csrf_comprobar(): void
     }
 }
 
+/** ACTUALIZACIÓN: La solicitud viene de jQuery ($.ajax envía este encabezado automáticamente). */
+function es_ajax(): bool
+{
+    return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
+}
+
+/** ACTUALIZACIÓN: La respuesta es para AJAX: el JSON existe solo en la respuesta HTTP, nunca se guarda en la base de datos. */
+function responder_json(array $datos, int $codigo = 200): never
+{
+    if (ob_get_level() > 0) ob_clean();
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    exit;
+}
+
 /** Mensajes flash: tipo ok | info | error. */
 function aviso(string $texto, string $tipo = 'ok'): void
 {

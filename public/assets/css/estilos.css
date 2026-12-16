@@ -229,6 +229,8 @@ label.chip { cursor: pointer; }
 /* Alertas adicionales */
 .alerta--error { background: #FDECEA; border-color: var(--NutriChoice-rojo); color: var(--NutriChoice-rojo); }
 .alerta ul { margin-top: .25rem; }
+/* Lista de compras: artículo marcado como comprado (lo cambia el AJAX sin recargar). */
+.compra--hecha .compra__texto { text-decoration: line-through; color: var(--NutriChoice-gris); }
 .alerta__cerrar { float: right; background: none; border: 0; font-size: 1.2rem; line-height: 1; cursor: pointer; color: inherit; }
 
 /* Detalle y nutrición */

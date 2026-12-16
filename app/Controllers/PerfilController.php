@@ -79,7 +79,7 @@ final class PerfilController
             return;
         }
         $cambios = ['carb_max' => $carb, 'azucar_max' => $azucar];
-        // Definir rangos activa el perfil de diabetes si aún no estaba.
+        /** Definir rangos activa el perfil de diabetes si aún no estaba. */
         if (($carb !== null || $azucar !== null) && !Usuario::tieneDiabetes($this->yo)) {
             $cambios['condicion'] = $this->yo['restricciones'] ? 'ambas' : 'diabetes';
         }
@@ -117,12 +117,14 @@ final class PerfilController
             'restaurante' => (new Establecimiento())->obtener($refId),
             default => null,
         };
-        // Solo se guardan como favoritos los registros publicados (guía 2.3).
+        /** Solo se guardan como favoritos los registros publicados (guía 2.3). */
         if (!$existe || !$existe['publicado'] || ($tipo === 'restaurante' && $existe['tipo'] !== 'restaurante')) {
             throw new HttpException(404, 'El elemento no existe.');
         }
         $agregado = $this->usuarios->alternarFavorito($this->yo['id'], $tipo, $refId);
-        aviso($agregado ? 'Agregado a tus favoritos.' : 'Quitado de tus favoritos.', 'info');
+        $mensaje = $agregado ? 'Agregado a tus favoritos.' : 'Quitado de tus favoritos.';
+        if (es_ajax()) responder_json(['ok' => true, 'mensaje' => $mensaje, 'tipo' => 'info', 'activo' => $agregado]);
+        aviso($mensaje, 'info');
         $this->volver($tipo, $refId);
     }
 
@@ -139,7 +141,9 @@ final class PerfilController
         if ($tipo === 'producto') {
             $p = (new Producto())->obtener(identificador('ref_id', INPUT_POST)) ?? throw new HttpException(404, 'Producto inexistente.');
             $n = $this->usuarios->agregarCompras($this->yo['id'], [$p['nombre'] . ' (' . $p['marca'] . ')']);
-            aviso($n ? 'Producto agregado a la lista de compras.' : 'El producto ya estaba en tu lista.', 'info');
+            $mensaje = $n ? 'Producto agregado a la lista de compras.' : 'El producto ya estaba en tu lista.';
+            if (es_ajax()) responder_json(['ok' => true, 'mensaje' => $mensaje, 'tipo' => 'info']);
+            aviso($mensaje, 'info');
             $this->volver('producto', (int) $p['id']);
         }
         if ($tipo === 'receta') {
@@ -156,6 +160,7 @@ final class PerfilController
             $n = $this->usuarios->agregarCompras($this->yo['id'], $aptos, (int) $r['id']);
             $msg = "Se agregaron {$n} ingrediente(s) a tu lista.";
             if ($omitidos) $msg .= ' Omitidos por tu perfil: ' . implode(', ', $omitidos) . '. Revisa las sustituciones sugeridas.';
+            if (es_ajax()) responder_json(['ok' => true, 'mensaje' => $msg, 'tipo' => $omitidos ? 'info' : 'ok']);
             aviso($msg, $omitidos ? 'info' : 'ok');
             $this->volver('receta', (int) $r['id']);
         }
@@ -171,15 +176,34 @@ final class PerfilController
     public function marcarCompra(): void
     {
         csrf_comprobar();
-        $this->usuarios->marcarCompra($this->yo['id'], identificador('compra_id', INPUT_POST));
+        $compraId = identificador('compra_id', INPUT_POST);
+        $this->usuarios->marcarCompra($this->yo['id'], $compraId);
+        if (es_ajax()) {
+            /** Se lee el estado ya guardado para que la pantalla muestre lo mismo que la base de datos. */
+            $item = $this->compraPropia($compraId) ?? throw new HttpException(404, 'El artículo no está en tu lista.');
+            responder_json(['ok' => true, 'activo' => $item['hecho'],
+                'mensaje' => $item['hecho'] ? 'Marcado como comprado.' : 'Marcado como pendiente.', 'tipo' => 'info']);
+        }
         redirigir('compras');
     }
 
     public function quitarCompra(): void
     {
         csrf_comprobar();
-        $this->usuarios->quitarCompra($this->yo['id'], identificador('compra_id', INPUT_POST));
+        $compraId = identificador('compra_id', INPUT_POST);
+        if (es_ajax() && $this->compraPropia($compraId) === null) throw new HttpException(404, 'El artículo no está en tu lista.');
+        $this->usuarios->quitarCompra($this->yo['id'], $compraId);
+        if (es_ajax()) responder_json(['ok' => true, 'mensaje' => 'Artículo quitado de la lista.', 'tipo' => 'info']);
         redirigir('compras');
+    }
+
+    /** Artículo de la lista de quien inició sesión, leído en el momento (o null si no es suyo). */
+    private function compraPropia(int $compraId): ?array
+    {
+        foreach ($this->usuarios->obtener($this->yo['id'])['compras'] ?? [] as $item) {
+            if ((int) $item['id'] === $compraId) return $item;
+        }
+        return null;
     }
 
     public function vaciarCompras(): void

@@ -10,7 +10,7 @@
         <?= sub_link($sub, 'compras', ruta('compras'), 'Lista de compras') ?>
       </ul>
     </aside>
-    <section class="panel">
+    <section class="panel" data-ajax-grupo>
       <div class="barra-herramientas">
         <p class="texto-suave" style="margin: 0">Productos e ingredientes de tus recetas, ya filtrados según tu perfil.</p>
         <?php if ($lista): ?>
@@ -27,25 +27,24 @@
           </div>
         <?php endif; ?>
       </div>
-      <?php if (!$lista): ?>
-        <div class="alerta alerta--info">Tu lista está vacía. Agrega productos o los ingredientes de una receta desde su ficha.</div>
-      <?php endif; ?>
+      <div class="alerta alerta--info" data-ajax-vacio<?= $lista ? ' hidden' : '' ?>>Tu lista está vacía. Agrega productos o los ingredientes de una receta desde su ficha.</div>
       <div class="tabla-contenedor" style="margin-bottom: 1rem">
         <table class="tabla">
           <thead><tr><th scope="col">Comprado</th><th scope="col">Artículo</th><th scope="col">Origen</th><th scope="col" class="no-imprimir">Quitar</th></tr></thead>
           <tbody>
             <?php foreach ($lista as $item): ?>
-              <tr>
+              <tr class="<?= $item['hecho'] ? 'compra--hecha' : '' ?>" data-ajax-item data-ajax-fila="compra--hecha">
                 <td>
-                  <form method="post" action="<?= e(ruta('compras_marcar')) ?>">
+                  <form method="post" action="<?= e(ruta('compras_marcar')) ?>" data-ajax data-ajax-alternar>
                     <?= csrf_campo() ?><input type="hidden" name="compra_id" value="<?= (int) $item['id'] ?>">
-                    <button type="submit" class="btn btn--sm <?= $item['hecho'] ? 'btn--primario' : 'btn--secundario' ?>" aria-pressed="<?= $item['hecho'] ? 'true' : 'false' ?>"><?= $item['hecho'] ? '✓' : '—' ?></button>
+                    <button type="submit" class="btn btn--sm <?= $item['hecho'] ? 'btn--primario' : 'btn--secundario' ?>" aria-pressed="<?= $item['hecho'] ? 'true' : 'false' ?>"
+                      aria-label="Comprado: <?= e($item['texto']) ?>" data-texto-activo="✓" data-texto-inactivo="—" data-clase-activo="btn--primario" data-clase-inactivo="btn--secundario"><?= $item['hecho'] ? '✓' : '—' ?></button>
                   </form>
                 </td>
-                <td><?= $item['hecho'] ? '<s>' . e($item['texto']) . '</s>' : e($item['texto']) ?></td>
+                <td class="compra__texto"><?= e($item['texto']) ?></td>
                 <td class="texto-suave"><?= e($item['origen']) ?></td>
                 <td class="no-imprimir">
-                  <form method="post" action="<?= e(ruta('compras_quitar')) ?>">
+                  <form method="post" action="<?= e(ruta('compras_quitar')) ?>" data-ajax data-ajax-quitar>
                     <?= csrf_campo() ?><input type="hidden" name="compra_id" value="<?= (int) $item['id'] ?>">
                     <button type="submit" class="btn btn--sm btn--secundario" aria-label="Quitar <?= e($item['texto']) ?>">✕</button>
                   </form>

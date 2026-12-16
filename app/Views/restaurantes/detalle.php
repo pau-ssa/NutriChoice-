@@ -34,10 +34,11 @@
         <?php endif; ?>
         <div class="acciones" style="margin-top: 1rem">
           <?php if (Auth::haySesion()): ?>
-            <form method="post" action="<?= e(ruta('favorito_alternar')) ?>">
+            <form method="post" action="<?= e(ruta('favorito_alternar')) ?>" data-ajax data-ajax-alternar>
               <?= csrf_campo() ?>
               <input type="hidden" name="tipo" value="restaurante"><input type="hidden" name="ref_id" value="<?= (int) $r['id'] ?>">
-              <button type="submit" class="btn <?= $favorito ? 'btn--acento' : 'btn--secundario' ?>" aria-pressed="<?= $favorito ? 'true' : 'false' ?>"><?= $favorito ? '★ En favoritos' : '☆ Agregar a favoritos' ?></button>
+              <button type="submit" class="btn <?= $favorito ? 'btn--acento' : 'btn--secundario' ?>" aria-pressed="<?= $favorito ? 'true' : 'false' ?>"
+                data-texto-activo="★ En favoritos" data-texto-inactivo="☆ Agregar a favoritos" data-clase-activo="btn--acento" data-clase-inactivo="btn--secundario"><?= $favorito ? '★ En favoritos' : '☆ Agregar a favoritos' ?></button>
             </form>
           <?php else: ?>
             <a class="btn btn--secundario" href="<?= e(ruta('login')) ?>">☆ Inicie sesión para guardar</a>

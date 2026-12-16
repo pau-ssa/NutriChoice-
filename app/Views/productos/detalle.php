@@ -49,12 +49,13 @@ $filasNutricion = ['calorias' => ['Calorías', 'kcal'], 'carbohidratos' => ['Car
         <?php endif; ?>
         <div class="acciones" style="margin-top: 1rem">
           <?php if (Auth::haySesion()): ?>
-            <form method="post" action="<?= e(ruta('favorito_alternar')) ?>">
+            <form method="post" action="<?= e(ruta('favorito_alternar')) ?>" data-ajax data-ajax-alternar> 
               <?= csrf_campo() ?>
               <input type="hidden" name="tipo" value="producto"><input type="hidden" name="ref_id" value="<?= (int) $p['id'] ?>">
-              <button type="submit" class="btn <?= $favorito ? 'btn--acento' : 'btn--secundario' ?>" aria-pressed="<?= $favorito ? 'true' : 'false' ?>"><?= $favorito ? '★ En favoritos' : '☆ Agregar a favoritos' ?></button>
+              <button type="submit" class="btn <?= $favorito ? 'btn--acento' : 'btn--secundario' ?>" aria-pressed="<?= $favorito ? 'true' : 'false' ?>"
+                data-texto-activo="★ En favoritos" data-texto-inactivo="☆ Agregar a favoritos" data-clase-activo="btn--acento" data-clase-inactivo="btn--secundario"><?= $favorito ? '★ En favoritos' : '☆ Agregar a favoritos' ?></button>
             </form>
-            <form method="post" action="<?= e(ruta('compras_agregar')) ?>">
+            <form method="post" action="<?= e(ruta('compras_agregar')) ?>" data-ajax> 
               <?= csrf_campo() ?>
               <input type="hidden" name="tipo" value="producto"><input type="hidden" name="ref_id" value="<?= (int) $p['id'] ?>">
               <button type="submit" class="btn btn--secundario">+ Lista de compras</button>

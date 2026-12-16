@@ -30,6 +30,7 @@ try {
     $codigo = $ex->getCode();
     $codigo = ($codigo >= 400 && $codigo <= 599) ? $codigo : 400;
     $encabezado = \App\Core\HttpException::TITULOS[$codigo] ?? 'Solicitud no completada';
+    if (es_ajax()) responder_json(['ok' => false, 'mensaje' => $ex->getMessage()], $codigo);
     ob_clean();
     http_response_code($codigo);
     \App\Core\View::render('layouts/error', [
@@ -38,6 +39,7 @@ try {
     ], $encabezado);
 } catch (\PDOException $ex) {
     error_log((string) $ex);
+    if (es_ajax()) responder_json(['ok' => false, 'mensaje' => 'No se pudo acceder a la base de datos. Intente de nuevo.'], 503);
     ob_clean();
     http_response_code(503);
     \App\Core\View::render('layouts/error', [
@@ -46,6 +48,7 @@ try {
     ], 'Error');
 } catch (\Throwable $ex) {
     error_log((string) $ex);
+    if (es_ajax()) responder_json(['ok' => false, 'mensaje' => 'Ocurrió un error inesperado.'], 500);
     ob_clean();
     http_response_code(500);
     \App\Core\View::render('layouts/error', [

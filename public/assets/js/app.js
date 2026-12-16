@@ -31,9 +31,8 @@ $(document).ready(function () {
     // ================================================================
     // 2. MENSAJES QUE SE PUEDEN CERRAR
     // ================================================================
-    $("[data-cerrable]").each(function () {
-        const alerta = $(this);
-
+    //ACTUALIZACIÓN: Se guarda como función para usarla también con los avisos del AJAX (sección 20).
+    function hacerCerrable(alerta) {
         // Se crea el botón de cerrar y se coloca al inicio de la alerta.
         const boton = $("<button></button>")
             .attr({ type: "button", "aria-label": "Cerrar mensaje" })
@@ -48,6 +47,10 @@ $(document).ready(function () {
         });
 
         alerta.prepend(boton);
+    }
+
+    $("[data-cerrable]").each(function () {
+        hacerCerrable($(this));
     });
 
     // ================================================================
@@ -501,6 +504,76 @@ $(document).ready(function () {
         // prop("disabled") habilita el precio al marcar el comercio; al desmarcarlo se limpia.
         precio.prop("disabled", !this.checked);
         if (!this.checked) precio.val("");
+    });
+
+    // ================================================================
+    // 20. ENVÍO DE FORMULARIOS SIN RECARGAR (AJAX)
+    // ================================================================
+    const zonaAvisos = $("<div></div>").addClass("contenedor").attr("aria-live", "polite");
+    $("main").first().prepend(zonaAvisos);
+
+    function mostrarAviso(texto, tipo) {
+        const clases = { ok: "exito", info: "info", error: "error" };
+        const alerta = $("<div></div>")
+            .addClass("alerta alerta--" + (clases[tipo] || "info"))
+            .attr("role", "status")
+            .text(texto); // .text() evita que el mensaje se interprete como HTML.
+        hacerCerrable(alerta);
+        zonaAvisos.empty().append(alerta);
+    }
+
+    function aplicarAlternar(form, activo) {
+        const boton = form.find('button[type="submit"]');
+        boton.attr("aria-pressed", activo ? "true" : "false")
+            .text(activo ? boton.attr("data-texto-activo") : boton.attr("data-texto-inactivo"))
+            .removeClass(boton.attr("data-clase-activo") + " " + boton.attr("data-clase-inactivo"))
+            .addClass(activo ? boton.attr("data-clase-activo") : boton.attr("data-clase-inactivo"));
+        const fila = form.closest("[data-ajax-fila]");
+        fila.toggleClass(fila.attr("data-ajax-fila"), activo);
+    }
+
+    function aplicarQuitar(form) {
+        const item = form.closest("[data-ajax-item]");
+        const grupo = item.closest("[data-ajax-grupo]");
+        item.remove();
+        const restantes = grupo.find("[data-ajax-item]").length;
+        grupo.find("[data-ajax-total]").text(restantes);
+        grupo.find("[data-ajax-vacio]").prop("hidden", restantes > 0);
+    }
+
+    $(document).on("submit", "form[data-ajax]", function (evento) {
+        // Si otra sección ya detuvo el envío (confirmación cancelada o validación con errores), no se hace nada.
+        if (evento.isDefaultPrevented()) return;
+        evento.preventDefault();
+
+        const form = $(this);
+        const boton = form.find('button[type="submit"]');
+        if (boton.prop("disabled")) return; // Evita el doble clic.
+        boton.prop("disabled", true);
+
+        $.ajax({
+            url: form.attr("action"),
+            method: "POST",
+            data: form.serialize(),
+            dataType: "json",
+            timeout: 15000
+        }).done(function (datos) {
+            if (form.is("[data-ajax-alternar]")) aplicarAlternar(form, datos.activo === true);
+            if (form.is("[data-ajax-quitar]")) aplicarQuitar(form);
+            if (datos.mensaje) mostrarAviso(datos.mensaje, datos.tipo);
+        }).fail(function (respuesta) {
+            const mensaje = respuesta.responseJSON && respuesta.responseJSON.mensaje;
+            if (mensaje) {
+                // Error controlado por el servidor (403, 404, 422…): se muestra sin recargar.
+                mostrarAviso(mensaje, "error");
+            } else {
+                /** Sin JSON (sesión vencida, red, error inesperado): envío tradicional. */
+                /** form[0].submit() no vuelve a disparar este evento, así que no hay ciclo. */
+                form[0].submit();
+            }
+        }).always(function () {
+            boton.prop("disabled", false);
+        });
     });
 
 });
