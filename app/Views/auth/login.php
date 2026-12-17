@@ -24,11 +24,6 @@
       <?php endif; ?>
       ¿No tiene cuenta? <a href="<?= e(ruta('registro')) ?>">Regístrese</a>
     </p>
-    <div class="alerta alerta--aviso">
-      <strong>Cuentas de demostración (solo localhost)</strong><br>
-      admin@nutrichoice.com / Admin#2026!<br>
-      colaborador@nutrichoice.com / Colab#2026!<br>
-      carlosusuario@gmail.com / Usuario#2026!
-    </div>
+
   </section>
 </div>
