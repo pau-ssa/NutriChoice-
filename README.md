@@ -61,6 +61,7 @@ Jeremy Acuña Murillo
 4. **Configurar la conexión** con la cuenta limitada
    Para una prueba rápida puede omitir este paso: sin configuración la aplicación usa `root` sin contraseña.
 5. **Reiniciar Apache** y abrir **http://localhost/NutriChoice/**. Esa dirección redirige a `public/`.
+6. **Opcional.** Para probar los enlaces de recuperación, siga los pasos de [Recuperación de contraseña en XAMPP](#recuperación-de-contraseña-en-xampp).
 
 ---
 
@@ -82,10 +83,32 @@ Jeremy Acuña Murillo
   de laboratorio: para otro entorno cámbiela al final de `nutrichoice.sql` antes de importar, o con
   `ALTER USER 'nutrichoice_app'@'localhost' IDENTIFIED BY '...';`, y actualice `DB_PASSWORD`.
 
-- **Buzón de recuperación.** 
-
 - Si no define `DB_USER` ni `DB_PASSWORD`, la aplicación se conecta como `root` sin contraseña. 
 El uso previsto es con `nutrichoice_app`
+
+### Recuperación de contraseña en XAMPP
+
+En `localhost`, NutriChoice simula el correo de recuperación guardando el enlace en un archivo privado de la computadora.
+Si ya aparece **¿Olvidó su contraseña?** en la pantalla de inicio de sesión, conserve la configuración actual.
+
+1. Cree la carpeta `C:\xampp\buzon` fuera de `htdocs` y del proyecto. Apache debe poder escribir en ella.
+2. Abra [config/recuperacion-xampp.conf](config/recuperacion-xampp.conf) y copie el bloque completo, desde `<Directory` hasta `</Directory>`.
+3. En el panel de XAMPP, vaya a **Apache → Config → Apache (httpd.conf)**. Pegue el bloque al final y ajuste las rutas en esa copia.
+   - La primera ruta debe apuntar a la carpeta `public` que contiene `index.php`. Si clonó el repositorio en `htdocs\NutriChoice-`, use `C:/xampp/htdocs/NutriChoice-/public`.
+   - La segunda ruta indica dónde guardar los enlaces. Mantenga `C:/xampp/buzon` si usó la carpeta del paso 1.
+4. Guarde `httpd.conf` y reinicie Apache desde XAMPP con **Stop** y **Start**.
+
+**Cómo probarlo**
+
+1. Abra el proyecto desde `localhost` en la misma computadora. Entre en **Iniciar sesión → ¿Olvidó su contraseña?**.
+2. Ingrese el correo de una cuenta de prueba activa y pulse **Solicitar enlace**. El mensaje es el mismo aunque el correo no esté registrado.
+3. Abra `C:\xampp\buzon\recuperacion.log` con el Bloc de notas. El archivo se crea con el primer enlace válido. Copie el enlace recién generado y ábralo en el navegador.
+4. Guarde la nueva contraseña e inicie sesión con ella. El enlace vence a los 30 minutos y solo permite un cambio. Pedir otro para la misma cuenta anula el anterior.
+
+Si falta la opción o aparece un error 404, revise las dos rutas, el acceso por `localhost` y los permisos de escritura.
+Para desactivar el buzón, retire el bloque que agregó a `httpd.conf` y reinicie Apache.
+Mantenga `recuperacion.log` y sus enlaces fuera de Git. Esta configuración local no requiere volver a importar la base de datos si ya tiene la versión actual.
+
 ---
 
 ## 
@@ -176,7 +199,8 @@ NutriChoice/
 │       ├── recetas/              index, detalle, formulario
 │       └── restaurantes/         index, detalle, formulario
 ├── config/
-│   └── database.php              Lee DB_HOST, DB_PORT, DB_NAME, DB_USER y DB_PASSWORD
+│   ├── database.php              Lee DB_HOST, DB_PORT, DB_NAME, DB_USER y DB_PASSWORD
+│   └── recuperacion-xampp.conf   Plantilla de Apache para el buzón local de pruebas
 ├── database/
 │   ├── nutrichoice.sql           
 │   └── datos_prueba.sql          Datos de demostración
