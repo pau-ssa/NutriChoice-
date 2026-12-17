@@ -33,10 +33,11 @@ final class PerfilController
         ], 'Mi perfil');
     }
 
-    public function restricciones(): void
+    public function restricciones(array $errores = [], ?array $u = null): void
     {
         View::render('perfil/restricciones', [
-            'u' => $this->yo,
+            'u' => $u ?? $this->yo,
+            'errores' => $errores,
             'restricciones' => (new Restriccion())->listar(),
             'seccion' => 'perfil', 'sub' => 'restricciones',
         ], 'Mis restricciones');
@@ -50,6 +51,12 @@ final class PerfilController
             throw new HttpException(422, 'Tipo de condición inválido.');
         }
         $lista = (new Restriccion())->filtrarValidas(post_lista('restricciones'));
+        if (in_array($condicion, ['exclusion', 'ambas'], true) && !$lista) {
+            http_response_code(422);
+            $this->restricciones(['Seleccione al menos una restricción por exclusión.'],
+                ['condicion' => $condicion, 'restricciones' => $lista] + $this->yo);
+            return;
+        }
         $this->usuarios->actualizar($this->yo['id'], ['condicion' => $condicion, 'restricciones' => $lista]);
         aviso('Restricciones actualizadas. Se aplicarán como filtros en tus búsquedas.');
         redirigir('restricciones');
@@ -72,6 +79,7 @@ final class PerfilController
         foreach (['carbohidratos' => $carb, 'azúcares' => $azucar] as $nombre => $v) {
             if ($v !== null && ($v < 0 || $v > 200)) $errores[] = "El máximo de {$nombre} debe estar entre 0 y 200 g por porción.";
         }
+        if ($carb !== null && $azucar !== null && $azucar > $carb) $errores[] = 'Los azúcares no pueden superar los carbohidratos.';
         if ($errores) {
             http_response_code(422);
             View::render('perfil/nutricional', ['u' => ['carb_max' => $carb, 'azucar_max' => $azucar] + $this->yo,
@@ -139,7 +147,8 @@ final class PerfilController
         csrf_comprobar();
         $tipo = post_texto('tipo');
         if ($tipo === 'producto') {
-            $p = (new Producto())->obtener(identificador('ref_id', INPUT_POST)) ?? throw new HttpException(404, 'Producto inexistente.');
+            $p = (new Producto())->obtener(identificador('ref_id', INPUT_POST));
+            if (!$p || !$p['publicado']) throw new HttpException(404, 'Producto inexistente.');
             $n = $this->usuarios->agregarCompras($this->yo['id'], [$p['nombre'] . ' (' . $p['marca'] . ')']);
             $mensaje = $n ? 'Producto agregado a la lista de compras.' : 'El producto ya estaba en tu lista.';
             if (es_ajax()) responder_json(['ok' => true, 'mensaje' => $mensaje, 'tipo' => 'info']);
@@ -147,7 +156,8 @@ final class PerfilController
             $this->volver('producto', (int) $p['id']);
         }
         if ($tipo === 'receta') {
-            $r = (new Receta())->obtener(identificador('ref_id', INPUT_POST)) ?? throw new HttpException(404, 'Receta inexistente.');
+            $r = (new Receta())->obtener(identificador('ref_id', INPUT_POST));
+            if (!$r || !$r['publicado']) throw new HttpException(404, 'Receta inexistente.');
             $aptos = [];
             $omitidos = [];
             foreach ($r['lista'] as $ing) {
@@ -177,6 +187,7 @@ final class PerfilController
     {
         csrf_comprobar();
         $compraId = identificador('compra_id', INPUT_POST);
+        $this->compraPropia($compraId) ?? throw new HttpException(404, 'El artículo no está en tu lista.');
         $this->usuarios->marcarCompra($this->yo['id'], $compraId);
         if (es_ajax()) {
             /** Se lee el estado ya guardado para que la pantalla muestre lo mismo que la base de datos. */
@@ -191,7 +202,7 @@ final class PerfilController
     {
         csrf_comprobar();
         $compraId = identificador('compra_id', INPUT_POST);
-        if (es_ajax() && $this->compraPropia($compraId) === null) throw new HttpException(404, 'El artículo no está en tu lista.');
+        $this->compraPropia($compraId) ?? throw new HttpException(404, 'El artículo no está en tu lista.');
         $this->usuarios->quitarCompra($this->yo['id'], $compraId);
         if (es_ajax()) responder_json(['ok' => true, 'mensaje' => 'Artículo quitado de la lista.', 'tipo' => 'info']);
         redirigir('compras');

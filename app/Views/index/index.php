@@ -1,8 +1,6 @@
 <?php
 
 use App\Core\Auth;
-
-$nombresCat = (new \App\Models\Categoria())->nombres();
 ?>
 <section class="hero">
   <div class="contenedor">
@@ -56,7 +54,7 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
           <div class="tarjeta__imagen" aria-hidden="true">🛒</div>
           <div class="tarjeta__cuerpo">
             <h3 class="tarjeta__titulo"><a href="<?= e(ruta('producto', (int) $p['id'])) ?>"><?= e($p['nombre']) ?></a></h3>
-            <p class="tarjeta__meta"><?= e($p['marca']) ?> · <?= e($nombresCat[$p['categoria_id']] ?? '') ?></p>
+            <p class="tarjeta__meta"><?= e($p['marca']) ?> · <?= e($catProductos[$p['categoria_id']] ?? '') ?></p>
             <div class="etiquetas">
               <?php foreach (\App\Models\Producto::etiquetas($p) as $et): ?><span class="etiqueta <?= e($et['clase']) ?>"><?= e($et['texto']) ?></span><?php endforeach; ?>
             </div>
@@ -81,7 +79,7 @@ $nombresCat = (new \App\Models\Categoria())->nombres();
           <div class="tarjeta__imagen tarjeta__imagen--receta" aria-hidden="true">🍲</div>
           <div class="tarjeta__cuerpo">
             <h3 class="tarjeta__titulo"><a href="<?= e(ruta('receta', (int) $r['id'])) ?>"><?= e($r['titulo']) ?></a></h3>
-            <p class="tarjeta__meta"><?= e($nombresCat[$r['categoria_id']] ?? '') ?> · <?= (int) $r['tiempo_min'] ?> min</p>
+            <p class="tarjeta__meta"><?= e($catRecetas[$r['categoria_id']] ?? '') ?> · <?= (int) $r['tiempo_min'] ?> min</p>
             <div class="etiquetas">
               <?php foreach (\App\Models\Receta::etiquetas($r) as $et): ?><span class="etiqueta <?= e($et['clase']) ?>"><?= e($et['texto']) ?></span><?php endforeach; ?>
             </div>

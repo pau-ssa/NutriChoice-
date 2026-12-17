@@ -69,8 +69,8 @@ final class RestauranteController
     {
         Auth::requerirSesion();
         $id = get_entero('id');
-        $actual = $id ? $this->lugares->obtener($id) : null;
-        if ($actual && $actual['tipo'] !== 'restaurante') $actual = null;
+        $actual = $id ? $this->publicado($id) : null;
+        if ($id && !$actual) throw new HttpException(404, 'El restaurante solicitado no existe.');
         $this->formulario($actual ?? self::vacio(), [], $actual ? $id : 0);
     }
 
@@ -80,6 +80,10 @@ final class RestauranteController
         csrf_comprobar();
         [$datos, $errores] = self::leerFormulario();
         $corrige = (int) post_texto('corrige_id');
+        if ($corrige < 0 || ($corrige > 0 && !$this->publicado($corrige))) {
+            $errores[] = 'El restaurante que intenta actualizar no existe.';
+            $corrige = 0;
+        }
         if ($errores) {
             http_response_code(422);
             $this->formulario($datos, $errores, $corrige);
@@ -90,6 +94,13 @@ final class RestauranteController
         (new Aporte())->proponer(Auth::id(), 'restaurante', $propuesta, $corrige, ($corrige ? 'Actualización: ' : '') . $datos['nombre']);
         aviso('¡Gracias! El restaurante quedó pendiente de revisión.');
         redirigir('aportes');
+    }
+
+    /** Solo se actualizan restaurantes publicados: las propuestas pendientes no se muestran a otras personas. */
+    private function publicado(int $id): ?array
+    {
+        $r = $this->lugares->obtener($id);
+        return ($r && $r['tipo'] === 'restaurante' && $r['publicado']) ? $r : null;
     }
 
     private function formulario(array $datos, array $errores, int $corrige): void

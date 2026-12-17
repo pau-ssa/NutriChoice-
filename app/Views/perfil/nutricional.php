@@ -28,7 +28,7 @@
           <label class="campo__etiqueta" for="azucar_max">Máximo de azúcares (g)</label>
           <div class="filtros__rango">
             <input type="range" min="0" max="50" step="1" value="<?= e($u['azucar_max'] ?? 6) ?>" data-sincroniza="azucar_max" aria-label="Ajustar azúcares">
-            <input class="campo__control" style="width: 6rem" id="azucar_max" name="azucar_max" type="number" min="0" max="200" step="0.5" value="<?= e($u['azucar_max']) ?>">
+            <input class="campo__control" style="width: 6rem" id="azucar_max" name="azucar_max" type="number" min="0" max="200" step="0.5" data-max-de="carb_max" value="<?= e($u['azucar_max']) ?>">
           </div>
         </div>
       </div>

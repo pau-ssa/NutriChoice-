@@ -93,11 +93,16 @@ final class AuthController
             'azucar_max' => post_decimal('azucar_max'),
         ];
         $errores = [];
+        $duplicado = false;
         if ($datos['nombre'] === '' || largo_utf8($datos['nombre']) > 120) $errores[] = 'Indique su nombre (máximo 120 caracteres).';
         if (!filter_var($datos['email'], FILTER_VALIDATE_EMAIL)) $errores[] = 'Indique un correo electrónico válido.';
-        elseif ($this->usuarios->buscarPorCorreo($datos['email'])) $errores[] = 'Ya existe una cuenta con ese correo.';
-        if (strlen($clave) < 8 || !preg_match('/[A-Za-z]/', $clave) || !preg_match('/\d/', $clave)) {
-            $errores[] = 'La contraseña debe tener al menos 8 caracteres, con letras y números.';
+        elseif ($this->usuarios->buscarPorCorreo($datos['email'])) {
+            $errores[] = 'Ya existe una cuenta con ese correo.';
+            $duplicado = true;
+        }
+        if (largo_utf8($clave) < 8 || strlen($clave) > 72 || str_contains($clave, "\0")
+            || !preg_match('/[A-Za-z]/', $clave) || !preg_match('/\d/', $clave)) {
+            $errores[] = 'La contraseña debe tener al menos 8 caracteres, con letras y números, y un máximo de 72 bytes.';
         }
         if ($clave !== ($_POST['clave2'] ?? null)) $errores[] = 'Las contraseñas no coinciden.';
         if (!in_array($datos['condicion'], ['exclusion', 'diabetes', 'ambas'], true)) $errores[] = 'Seleccione el tipo de condición.';
@@ -109,13 +114,16 @@ final class AuthController
             foreach (['carb_max' => 'carbohidratos', 'azucar_max' => 'azúcares'] as $c => $txt) {
                 if ($datos[$c] !== null && ($datos[$c] < 0 || $datos[$c] > 200)) $errores[] = "El máximo de {$txt} debe estar entre 0 y 200 g.";
             }
+            if ($datos['carb_max'] !== null && $datos['azucar_max'] !== null && $datos['azucar_max'] > $datos['carb_max']) {
+                $errores[] = 'Los azúcares no pueden superar los carbohidratos.';
+            }
         } else {
             $datos['carb_max'] = $datos['azucar_max'] = null;
         }
         if (post_texto('acepto') !== '1') $errores[] = 'Debe aceptar el aviso legal para continuar.';
 
         if ($errores) {
-            http_response_code(422);
+            http_response_code($duplicado && count($errores) === 1 ? 409 : 422);
             View::render('auth/registro', ['errores' => $errores, 'datos' => $datos,
                 'restricciones' => $restr->listar(), 'seccion' => 'registro'], 'Crear cuenta');
             return;

@@ -75,7 +75,8 @@ final class ProductoController
         Auth::requerirSesion();
         // Con ?id= se propone una corrección de un producto existente.
         $id = get_entero('id');
-        $actual = $id ? $this->productos->obtener($id) : null;
+        $actual = $id ? $this->publicado($id) : null;
+        if ($id && !$actual) throw new HttpException(404, 'El producto solicitado no existe.');
         $this->formulario($actual ?? $this->vacio(), [], $actual ? $id : 0);
     }
 
@@ -85,6 +86,10 @@ final class ProductoController
         csrf_comprobar();
         [$datos, $errores] = self::leerFormulario();
         $corrige = (int) post_texto('corrige_id');
+        if ($corrige < 0 || ($corrige > 0 && !$this->publicado($corrige))) {
+            $errores[] = 'El producto que intenta corregir no existe.';
+            $corrige = 0;
+        }
         if ($errores) {
             http_response_code(422);
             $this->formulario($datos, $errores, $corrige);
@@ -95,6 +100,13 @@ final class ProductoController
         (new Aporte())->proponer(Auth::id(), 'producto', $propuesta, $corrige, ($corrige ? 'Corrección: ' : '') . $datos['nombre']);
         aviso('¡Gracias! Tu sugerencia quedó pendiente de revisión.');
         redirigir('aportes');
+    }
+
+    /** Solo se corrigen productos publicados: las propuestas pendientes no se muestran a otras personas. */
+    private function publicado(int $id): ?array
+    {
+        $p = $this->productos->obtener($id);
+        return ($p && $p['publicado']) ? $p : null;
     }
 
     private function formulario(array $datos, array $errores, int $corrige): void

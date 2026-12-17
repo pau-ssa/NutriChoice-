@@ -12,6 +12,9 @@
     </aside>
     <form class="panel formulario" method="post" action="<?= e(ruta('restricciones_guardar')) ?>">
       <?= csrf_campo() ?>
+      <?php if ($errores): ?>
+        <div class="alerta alerta--error" role="alert"><?php foreach ($errores as $error): ?><?= e($error) ?><br><?php endforeach; ?></div>
+      <?php endif; ?>
       <div class="campo">
         <span class="campo__etiqueta">Tipo de condición</span>
         <div class="opciones-grid">

@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\Aporte;
+use App\Models\Categoria;
 use App\Models\Establecimiento;
 use App\Models\Producto;
 use App\Models\Receta;
@@ -19,6 +20,8 @@ final class IndexController
             'productos' => (new Producto())->recientes(4),
             'recetas' => (new Receta())->recientes(3),
             'aportes' => $aprobados,
+            'catProductos' => (new Categoria())->nombres('producto'),
+            'catRecetas' => (new Categoria())->nombres('receta'),
         ], 'Inicio');
     }
 

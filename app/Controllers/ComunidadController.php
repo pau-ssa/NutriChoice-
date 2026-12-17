@@ -31,7 +31,7 @@ final class ComunidadController
     {
         $entidad = get_texto('entidad', 20);
         $refId = get_entero('id');
-        $nombre = $this->nombreDe($entidad, $refId);
+        $nombre = $this->nombreDe($entidad, $refId, true);
         View::render('comunidad/reportar', [
             'errores' => [],
             'datos' => ['entidad' => $nombre ? $entidad : '', 'ref_id' => $nombre ? $refId : 0, 'nombre' => $nombre ?? '', 'descripcion' => ''],
@@ -49,7 +49,7 @@ final class ComunidadController
             'nombre' => post_texto('nombre'),
         ];
         $errores = [];
-        $nombreReal = $this->nombreDe($datos['entidad'], $datos['ref_id']);
+        $nombreReal = $this->nombreDe($datos['entidad'], $datos['ref_id'], true);
         if ($datos['ref_id'] > 0 && !$nombreReal) $errores[] = 'El elemento reportado no existe.';
         if (!in_array($datos['entidad'], ['producto', 'receta', 'restaurante'], true)) $errores[] = 'Indique qué tipo de información desea reportar.';
         if ($datos['ref_id'] === 0 && ($datos['nombre'] === '' || largo_utf8($datos['nombre']) > 150)) $errores[] = 'Indique el nombre del producto, receta o restaurante.';

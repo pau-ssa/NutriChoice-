@@ -21,13 +21,13 @@
       <div class="formulario__fila">
         <div class="campo">
           <label class="campo__etiqueta" for="clave">Contraseña</label>
-          <input class="campo__control" id="clave" type="password" name="clave" autocomplete="new-password" required minlength="8" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}">
+          <input class="campo__control" id="clave" type="password" name="clave" autocomplete="new-password" required minlength="8" maxlength="72" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}">
           <span class="campo__ayuda">Mínimo 8 caracteres, con letras y números.</span>
           <label class="opcion campo__ayuda"><input type="checkbox" data-ver-clave="clave" aria-controls="clave"> Mostrar contraseña</label>
         </div>
         <div class="campo">
           <label class="campo__etiqueta" for="clave2">Confirmar contraseña</label>
-          <input class="campo__control" id="clave2" type="password" name="clave2" autocomplete="new-password" required data-igual-a="clave">
+          <input class="campo__control" id="clave2" type="password" name="clave2" autocomplete="new-password" required maxlength="72" data-igual-a="clave">
           <label class="opcion campo__ayuda"><input type="checkbox" data-ver-clave="clave2" aria-controls="clave2"> Mostrar confirmación</label>
         </div>
       </div>
@@ -55,7 +55,7 @@
         </div>
         <div class="campo">
           <label class="campo__etiqueta" for="azucar_max">Máx. azúcares por porción (g)</label>
-          <input class="campo__control" id="azucar_max" name="azucar_max" type="number" min="0" max="200" step="0.5" value="<?= e($datos['azucar_max']) ?>">
+          <input class="campo__control" id="azucar_max" name="azucar_max" type="number" min="0" max="200" step="0.5" data-max-de="carb_max" value="<?= e($datos['azucar_max']) ?>">
           <span class="campo__ayuda">Defina estos rangos con su profesional de salud.</span>
         </div>
       </div>
